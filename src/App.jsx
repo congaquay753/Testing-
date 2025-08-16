@@ -2,162 +2,159 @@ import { useState, useEffect } from 'react'
 import './App.css'
 
 function App() {
-  const [todos, setTodos] = useState([])
-  const [inputValue, setInputValue] = useState('')
-  const [filter, setFilter] = useState('all')
+  const [centers, setCenters] = useState([])
+  const [showForm, setShowForm] = useState(false)
+  const [editingCenter, setEditingCenter] = useState(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [filterField, setFilterField] = useState('all')
 
-  // Load todos from localStorage on component mount
+  // Load centers from localStorage on component mount
   useEffect(() => {
-    const savedTodos = localStorage.getItem('todos')
-    if (savedTodos) {
-      setTodos(JSON.parse(savedTodos))
+    const savedCenters = localStorage.getItem('centers')
+    if (savedCenters) {
+      setCenters(JSON.parse(savedCenters))
     }
   }, [])
 
-  // Save todos to localStorage whenever todos change
+  // Save centers to localStorage whenever centers change
   useEffect(() => {
-    localStorage.setItem('todos', JSON.stringify(todos))
-  }, [todos])
+    localStorage.setItem('centers', JSON.stringify(centers))
+  }, [centers])
 
-  const addTodo = (e) => {
-    e.preventDefault()
-    if (inputValue.trim() === '') return
-    
-    const newTodo = {
+  const addCenter = (centerData) => {
+    const newCenter = {
       id: Date.now(),
-      text: inputValue.trim(),
-      completed: false,
+      ...centerData,
       createdAt: new Date().toLocaleString()
     }
+    setCenters([...centers, newCenter])
+    setShowForm(false)
+  }
+
+  const updateCenter = (id, centerData) => {
+    setCenters(centers.map(center => 
+      center.id === id ? { ...center, ...centerData, updatedAt: new Date().toLocaleString() } : center
+    ))
+    setEditingCenter(null)
+    setShowForm(false)
+  }
+
+  const deleteCenter = (id) => {
+    if (window.confirm('Bạn có chắc chắn muốn xóa trung tâm này?')) {
+      setCenters(centers.filter(center => center.id !== id))
+    }
+  }
+
+  const startEdit = (center) => {
+    setEditingCenter(center)
+    setShowForm(true)
+  }
+
+  const cancelEdit = () => {
+    setShowForm(false)
+    setEditingCenter(null)
+  }
+
+  const filteredCenters = centers.filter(center => {
+    const matchesSearch = center.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         center.field.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         center.address.toLowerCase().includes(searchTerm.toLowerCase())
     
-    setTodos([...todos, newTodo])
-    setInputValue('')
-  }
-
-  const toggleTodo = (id) => {
-    setTodos(todos.map(todo => 
-      todo.id === id ? { ...todo, completed: !todo.completed } : todo
-    ))
-  }
-
-  const deleteTodo = (id) => {
-    setTodos(todos.filter(todo => todo.id !== id))
-  }
-
-  const editTodo = (id, newText) => {
-    if (newText.trim() === '') return
-    setTodos(todos.map(todo => 
-      todo.id === id ? { ...todo, text: newText.trim() } : todo
-    ))
-  }
-
-  const clearCompleted = () => {
-    setTodos(todos.filter(todo => !todo.completed))
-  }
-
-  const filteredTodos = todos.filter(todo => {
-    if (filter === 'active') return !todo.completed
-    if (filter === 'completed') return todo.completed
-    return true
+    if (filterField === 'all') return matchesSearch
+    return matchesSearch && center.field === filterField
   })
 
-  const activeTodos = todos.filter(todo => !todo.completed)
-  const completedTodos = todos.filter(todo => todo.completed)
+  const uniqueFields = [...new Set(centers.map(center => center.field))]
 
   return (
     <div className="app">
       <div className="container">
         <header className="header">
-          <h1>✨ Todo App</h1>
-          <p>Quản lý công việc của bạn một cách hiệu quả</p>
+          <h1>🏢 Quản lý Trung tâm</h1>
+          <p>Hệ thống quản lý thông tin trung tâm đào tạo</p>
         </header>
 
-        <form onSubmit={addTodo} className="todo-form">
-          <div className="input-group">
+        <div className="controls">
+          <div className="search-filter">
             <input
               type="text"
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="Thêm công việc mới..."
-              className="todo-input"
+              placeholder="Tìm kiếm trung tâm..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="search-input"
             />
-            <button type="submit" className="add-btn">
-              <span>+</span>
-            </button>
+            <select
+              value={filterField}
+              onChange={(e) => setFilterField(e.target.value)}
+              className="filter-select"
+            >
+              <option value="all">Tất cả lĩnh vực</option>
+              {uniqueFields.map(field => (
+                <option key={field} value={field}>{field}</option>
+              ))}
+            </select>
           </div>
-        </form>
+          
+          <button
+            onClick={() => setShowForm(true)}
+            className="add-btn"
+          >
+            + Thêm trung tâm mới
+          </button>
+        </div>
 
-        {todos.length > 0 && (
-          <div className="filters">
-            <button
-              className={`filter-btn ${filter === 'all' ? 'active' : ''}`}
-              onClick={() => setFilter('all')}
-            >
-              Tất cả ({todos.length})
-            </button>
-            <button
-              className={`filter-btn ${filter === 'active' ? 'active' : ''}`}
-              onClick={() => setFilter('active')}
-            >
-              Đang làm ({activeTodos.length})
-            </button>
-            <button
-              className={`filter-btn ${filter === 'completed' ? 'active' : ''}`}
-              onClick={() => setFilter('completed')}
-            >
-              Hoàn thành ({completedTodos.length})
-            </button>
-            {completedTodos.length > 0 && (
-              <button onClick={clearCompleted} className="clear-btn">
-                Xóa hoàn thành
-              </button>
-            )}
-          </div>
+        {showForm && (
+          <CenterForm
+            center={editingCenter}
+            onSubmit={editingCenter ? updateCenter : addCenter}
+            onCancel={cancelEdit}
+          />
         )}
 
-        <div className="todos-container">
-          {filteredTodos.length === 0 ? (
+        <div className="centers-container">
+          {filteredCenters.length === 0 ? (
             <div className="empty-state">
-              {todos.length === 0 ? (
+              {centers.length === 0 ? (
                 <>
-                  <div className="empty-icon">📝</div>
-                  <h3>Chưa có công việc nào</h3>
-                  <p>Hãy thêm công việc đầu tiên của bạn!</p>
+                  <div className="empty-icon">🏢</div>
+                  <h3>Chưa có trung tâm nào</h3>
+                  <p>Hãy thêm trung tâm đầu tiên của bạn!</p>
                 </>
               ) : (
                 <>
                   <div className="empty-icon">🔍</div>
-                  <h3>Không tìm thấy công việc</h3>
-                  <p>Thử thay đổi bộ lọc hoặc thêm công việc mới.</p>
+                  <h3>Không tìm thấy trung tâm</h3>
+                  <p>Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc.</p>
                 </>
               )}
             </div>
           ) : (
-            filteredTodos.map(todo => (
-              <TodoItem
-                key={todo.id}
-                todo={todo}
-                onToggle={toggleTodo}
-                onDelete={deleteTodo}
-                onEdit={editTodo}
-              />
-            ))
+            <div className="centers-grid">
+              {filteredCenters.map(center => (
+                <CenterCard
+                  key={center.id}
+                  center={center}
+                  onEdit={startEdit}
+                  onDelete={deleteCenter}
+                />
+              ))}
+            </div>
           )}
         </div>
 
-        {todos.length > 0 && (
+        {centers.length > 0 && (
           <div className="stats">
             <div className="stat-item">
-              <span className="stat-label">Tổng cộng:</span>
-              <span className="stat-value">{todos.length}</span>
+              <span className="stat-label">Tổng số trung tâm:</span>
+              <span className="stat-value">{centers.length}</span>
             </div>
             <div className="stat-item">
-              <span className="stat-label">Đang làm:</span>
-              <span className="stat-value">{activeTodos.length}</span>
+              <span className="stat-label">Lĩnh vực:</span>
+              <span className="stat-value">{uniqueFields.length}</span>
             </div>
             <div className="stat-item">
-              <span className="stat-label">Hoàn thành:</span>
-              <span className="stat-value">{completedTodos.length}</span>
+              <span className="stat-label">Hiển thị:</span>
+              <span className="stat-value">{filteredCenters.length}</span>
             </div>
           </div>
         )}
@@ -166,63 +163,108 @@ function App() {
   )
 }
 
-function TodoItem({ todo, onToggle, onDelete, onEdit }) {
-  const [isEditing, setIsEditing] = useState(false)
-  const [editText, setEditText] = useState(todo.text)
+function CenterForm({ center, onSubmit, onCancel }) {
+  const [formData, setFormData] = useState({
+    name: center?.name || '',
+    field: center?.field || '',
+    address: center?.address || ''
+  })
 
-  const handleEdit = () => {
-    if (isEditing) {
-      onEdit(todo.id, editText)
-      setIsEditing(false)
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (!formData.name.trim() || !formData.field.trim() || !formData.address.trim()) {
+      alert('Vui lòng điền đầy đủ thông tin!')
+      return
+    }
+    
+    if (center) {
+      onSubmit(center.id, formData)
     } else {
-      setIsEditing(true)
-      setEditText(todo.text)
+      onSubmit(formData)
     }
   }
 
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter') {
-      handleEdit()
-    } else if (e.key === 'Escape') {
-      setIsEditing(false)
-      setEditText(todo.text)
-    }
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    })
   }
 
   return (
-    <div className={`todo-item ${todo.completed ? 'completed' : ''}`}>
-      <div className="todo-content">
-        <button
-          className={`checkbox ${todo.completed ? 'checked' : ''}`}
-          onClick={() => onToggle(todo.id)}
-        >
-          {todo.completed && <span>✓</span>}
-        </button>
+    <div className="form-overlay">
+      <div className="form-container">
+        <h2>{center ? 'Chỉnh sửa trung tâm' : 'Thêm trung tâm mới'}</h2>
         
-        {isEditing ? (
-          <input
-            type="text"
-            value={editText}
-            onChange={(e) => setEditText(e.target.value)}
-            onKeyDown={handleKeyPress}
-            onBlur={handleEdit}
-            className="edit-input"
-            autoFocus
-          />
-        ) : (
-          <span className="todo-text">{todo.text}</span>
-        )}
-        
-        <div className="todo-actions">
+        <form onSubmit={handleSubmit} className="center-form">
+          <div className="form-group">
+            <label htmlFor="name">Tên trung tâm *</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="Nhập tên trung tâm..."
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="field">Lĩnh vực *</label>
+            <input
+              type="text"
+              id="field"
+              name="field"
+              value={formData.field}
+              onChange={handleChange}
+              placeholder="Nhập lĩnh vực hoạt động..."
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="address">Địa chỉ *</label>
+            <textarea
+              id="address"
+              name="address"
+              value={formData.address}
+              onChange={handleChange}
+              placeholder="Nhập địa chỉ trung tâm..."
+              rows="3"
+              required
+            />
+          </div>
+
+          <div className="form-actions">
+            <button type="button" onClick={onCancel} className="cancel-btn">
+              Hủy
+            </button>
+            <button type="submit" className="submit-btn">
+              {center ? 'Cập nhật' : 'Thêm mới'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function CenterCard({ center, onEdit, onDelete }) {
+  return (
+    <div className="center-card">
+      <div className="card-header">
+        <h3 className="center-name">{center.name}</h3>
+        <div className="card-actions">
           <button
-            onClick={handleEdit}
+            onClick={() => onEdit(center)}
             className="action-btn edit-btn"
             title="Chỉnh sửa"
           >
             ✏️
           </button>
           <button
-            onClick={() => onDelete(todo.id)}
+            onClick={() => onDelete(center.id)}
             className="action-btn delete-btn"
             title="Xóa"
           >
@@ -230,9 +272,34 @@ function TodoItem({ todo, onToggle, onDelete, onEdit }) {
           </button>
         </div>
       </div>
-      
-      <div className="todo-meta">
-        <small className="created-at">Tạo lúc: {todo.createdAt}</small>
+
+      <div className="card-content">
+        <div className="info-item">
+          <span className="label">🏷️ Lĩnh vực:</span>
+          <span className="value">{center.field}</span>
+        </div>
+        
+        <div className="info-item">
+          <span className="label">📍 Địa chỉ:</span>
+          <span className="value">{center.address}</span>
+        </div>
+
+        <div className="info-item">
+          <span className="label">🆔 ID:</span>
+          <span className="value">{center.id}</span>
+        </div>
+
+        <div className="info-item">
+          <span className="label">📅 Tạo lúc:</span>
+          <span className="value">{center.createdAt}</span>
+        </div>
+
+        {center.updatedAt && (
+          <div className="info-item">
+            <span className="label">🔄 Cập nhật:</span>
+            <span className="value">{center.updatedAt}</span>
+          </div>
+        )}
       </div>
     </div>
   )
