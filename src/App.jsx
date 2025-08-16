@@ -3,13 +3,14 @@ import './App.css'
 import CentersPage from './pages/CentersPage'
 import ProjectsPage from './pages/ProjectsPage'
 import FreshersPage from './pages/FreshersPage'
+import Dashboard from './components/Dashboard'
 import { fakeCenters, fakeProjects, fakeFreshers } from './data/fakeData'
 
 function App() {
   const [centers, setCenters] = useState([])
   const [projects, setProjects] = useState([])
   const [freshers, setFreshers] = useState([])
-  const [activeTab, setActiveTab] = useState('centers') // 'centers', 'projects', or 'freshers'
+  const [activeTab, setActiveTab] = useState('dashboard') // 'dashboard', 'centers', 'projects', or 'freshers'
   const [showForm, setShowForm] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
@@ -218,6 +219,12 @@ function App() {
         {/* Tab Navigation */}
         <div className="tab-navigation">
           <button
+            className={`tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
+            onClick={() => setActiveTab('dashboard')}
+          >
+            📊 Dashboard
+          </button>
+          <button
             className={`tab-btn ${activeTab === 'centers' ? 'active' : ''}`}
             onClick={() => setActiveTab('centers')}
           >
@@ -237,69 +244,78 @@ function App() {
           </button>
         </div>
 
-        <div className="controls">
-          <div className="search-filter">
-            <input
-              type="text"
-              placeholder={
-                activeTab === 'centers' ? "Tìm kiếm trung tâm..." : 
-                activeTab === 'projects' ? "Tìm kiếm dự án..." : 
-                "Tìm kiếm fresher..."
+        {/* Controls - chỉ hiển thị khi không phải dashboard */}
+        {activeTab !== 'dashboard' && (
+          <div className="controls">
+            <div className="search-filter">
+              <input
+                type="text"
+                placeholder={
+                  activeTab === 'centers' ? "Tìm kiếm trung tâm..." : 
+                  activeTab === 'projects' ? "Tìm kiếm dự án..." : 
+                  "Tìm kiếm fresher..."
+                }
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="search-input"
+              />
+              {activeTab === 'centers' ? (
+                <select
+                  value={filterField}
+                  onChange={(e) => setFilterField(e.target.value)}
+                  className="filter-select"
+                >
+                  <option value="all">Tất cả lĩnh vực</option>
+                  {uniqueFields.map(field => (
+                    <option key={field} value={field}>{field}</option>
+                  ))}
+                </select>
+              ) : activeTab === 'projects' ? (
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  className="filter-select"
+                >
+                  <option value="all">Tất cả trạng thái</option>
+                  {uniqueStatuses.map(status => (
+                    <option key={status} value={status}>{status}</option>
+                  ))}
+                </select>
+              ) : (
+                <select
+                  value={filterGender}
+                  onChange={(e) => setFilterGender(e.target.value)}
+                  className="filter-select"
+                >
+                  <option value="all">Tất cả giới tính</option>
+                  {uniqueGenders.map(gender => (
+                    <option key={gender} value={gender}>{gender}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+            
+            <button
+              onClick={() => setShowForm(true)}
+              className="add-btn"
+            >
+              + {
+                activeTab === 'centers' ? 'Thêm trung tâm mới' : 
+                activeTab === 'projects' ? 'Thêm dự án mới' : 
+                'Thêm fresher mới'
               }
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="search-input"
-            />
-            {activeTab === 'centers' ? (
-              <select
-                value={filterField}
-                onChange={(e) => setFilterField(e.target.value)}
-                className="filter-select"
-              >
-                <option value="all">Tất cả lĩnh vực</option>
-                {uniqueFields.map(field => (
-                  <option key={field} value={field}>{field}</option>
-                ))}
-              </select>
-            ) : activeTab === 'projects' ? (
-              <select
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-                className="filter-select"
-              >
-                <option value="all">Tất cả trạng thái</option>
-                {uniqueStatuses.map(status => (
-                  <option key={status} value={status}>{status}</option>
-                ))}
-              </select>
-            ) : (
-              <select
-                value={filterGender}
-                onChange={(e) => setFilterGender(e.target.value)}
-                className="filter-select"
-              >
-                <option value="all">Tất cả giới tính</option>
-                {uniqueGenders.map(gender => (
-                  <option key={gender} value={gender}>{gender}</option>
-                ))}
-              </select>
-            )}
+            </button>
           </div>
-          
-          <button
-            onClick={() => setShowForm(true)}
-            className="add-btn"
-          >
-            + {
-              activeTab === 'centers' ? 'Thêm trung tâm mới' : 
-              activeTab === 'projects' ? 'Thêm dự án mới' : 
-              'Thêm fresher mới'
-            }
-          </button>
-        </div>
+        )}
 
         <div className="content-container">
-          {activeTab === 'centers' ? (
+          {activeTab === 'dashboard' ? (
+            <Dashboard
+              centers={centers}
+              projects={projects}
+              freshers={freshers}
+            />
+          ) : activeTab === 'centers' ? (
             <CentersPage
               centers={centers}
               filteredCenters={filteredCenters}
@@ -343,25 +359,27 @@ function App() {
           )}
         </div>
 
-        {/* Stats */}
-        <div className="stats">
-          <div className="stat-item">
-            <span className="stat-label">Tổng trung tâm:</span>
-            <span className="stat-value">{centers.length}</span>
+        {/* Stats - chỉ hiển thị khi không phải dashboard */}
+        {activeTab !== 'dashboard' && (
+          <div className="stats">
+            <div className="stat-item">
+              <span className="stat-label">Tổng trung tâm:</span>
+              <span className="stat-value">{centers.length}</span>
+            </div>
+            <div className="stat-item">
+              <span className="stat-label">Tổng dự án:</span>
+              <span className="stat-value">{projects.length}</span>
+            </div>
+            <div className="stat-item">
+              <span className="stat-label">Tổng fresher:</span>
+              <span className="stat-value">{freshers.length}</span>
+            </div>
+            <div className="stat-item">
+              <span className="stat-label">Lĩnh vực:</span>
+              <span className="stat-value">{uniqueFields.length}</span>
+            </div>
           </div>
-          <div className="stat-item">
-            <span className="stat-label">Tổng dự án:</span>
-            <span className="stat-value">{projects.length}</span>
-          </div>
-          <div className="stat-item">
-            <span className="stat-label">Tổng fresher:</span>
-            <span className="stat-value">{freshers.length}</span>
-          </div>
-          <div className="stat-item">
-            <span className="stat-label">Lĩnh vực:</span>
-            <span className="stat-value">{uniqueFields.length}</span>
-          </div>
-        </div>
+        )}
       </div>
     </div>
   )
