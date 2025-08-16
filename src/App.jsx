@@ -4,22 +4,28 @@ import './App.css'
 function App() {
   const [centers, setCenters] = useState([])
   const [projects, setProjects] = useState([])
-  const [activeTab, setActiveTab] = useState('centers') // 'centers' or 'projects'
+  const [freshers, setFreshers] = useState([])
+  const [activeTab, setActiveTab] = useState('centers') // 'centers', 'projects', or 'freshers'
   const [showForm, setShowForm] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterField, setFilterField] = useState('all')
   const [filterStatus, setFilterStatus] = useState('all')
+  const [filterGender, setFilterGender] = useState('all')
 
   // Load data from localStorage on component mount
   useEffect(() => {
     const savedCenters = localStorage.getItem('centers')
     const savedProjects = localStorage.getItem('projects')
+    const savedFreshers = localStorage.getItem('freshers')
     if (savedCenters) {
       setCenters(JSON.parse(savedCenters))
     }
     if (savedProjects) {
       setProjects(JSON.parse(savedProjects))
+    }
+    if (savedFreshers) {
+      setFreshers(JSON.parse(savedFreshers))
     }
   }, [])
 
@@ -31,6 +37,10 @@ function App() {
   useEffect(() => {
     localStorage.setItem('projects', JSON.stringify(projects))
   }, [projects])
+
+  useEffect(() => {
+    localStorage.setItem('freshers', JSON.stringify(freshers))
+  }, [freshers])
 
   // Center Management Functions
   const addCenter = (centerData) => {
@@ -52,10 +62,12 @@ function App() {
   }
 
   const deleteCenter = (id) => {
-    // Check if center has associated projects
+    // Check if center has associated projects or freshers
     const hasProjects = projects.some(project => project.centerId === id)
-    if (hasProjects) {
-      alert('Không thể xóa trung tâm này vì có dự án đang liên kết!')
+    const hasFreshers = freshers.some(fresher => fresher.centerId === id)
+    
+    if (hasProjects || hasFreshers) {
+      alert('Không thể xóa trung tâm này vì có dự án hoặc fresher đang liên kết!')
       return
     }
     
@@ -86,6 +98,31 @@ function App() {
   const deleteProject = (id) => {
     if (window.confirm('Bạn có chắc chắn muốn xóa dự án này?')) {
       setProjects(projects.filter(project => project.id !== id))
+    }
+  }
+
+  // Fresher Management Functions
+  const addFresher = (fresherData) => {
+    const newFresher = {
+      id: Date.now(),
+      ...fresherData,
+      createdAt: new Date().toLocaleString()
+    }
+    setFreshers([...freshers, newFresher])
+    setShowForm(false)
+  }
+
+  const updateFresher = (id, fresherData) => {
+    setFreshers(freshers.map(fresher => 
+      fresher.id === id ? { ...fresher, ...fresherData, updatedAt: new Date().toLocaleString() } : fresher
+    ))
+    setEditingItem(null)
+    setShowForm(false)
+  }
+
+  const deleteFresher = (id) => {
+    if (window.confirm('Bạn có chắc chắn muốn xóa fresher này?')) {
+      setFreshers(freshers.filter(fresher => fresher.id !== id))
     }
   }
 
@@ -122,8 +159,23 @@ function App() {
     return matchesSearch && matchesStatus
   })
 
+  const filteredFreshers = freshers.filter(fresher => {
+    const matchesSearch = fresher.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         fresher.phone.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         fresher.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         fresher.description.toLowerCase().includes(searchTerm.toLowerCase())
+    
+    let matchesGender = true
+    if (filterGender !== 'all') {
+      matchesGender = fresher.gender === filterGender
+    }
+    
+    return matchesSearch && matchesGender
+  })
+
   const uniqueFields = [...new Set(centers.map(center => center.field))]
   const uniqueStatuses = [...new Set(projects.map(project => project.status))]
+  const uniqueGenders = [...new Set(freshers.map(fresher => fresher.gender))]
 
   // Get center name by ID
   const getCenterName = (centerId) => {
@@ -131,12 +183,23 @@ function App() {
     return center ? center.name : 'Không tìm thấy'
   }
 
+  // Format date for display
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A'
+    try {
+      const date = new Date(dateString)
+      return date.toLocaleDateString('vi-VN')
+    } catch {
+      return dateString
+    }
+  }
+
   return (
     <div className="app">
       <div className="container">
         <header className="header">
-          <h1>🏢 Quản lý Trung tâm & Dự án</h1>
-          <p>Hệ thống quản lý thông tin trung tâm đào tạo và dự án</p>
+          <h1>🏢 Quản lý Trung tâm, Dự án & Fresher</h1>
+          <p>Hệ thống quản lý thông tin trung tâm đào tạo, dự án và fresher</p>
         </header>
 
         {/* Tab Navigation */}
@@ -153,13 +216,23 @@ function App() {
           >
             📋 Dự án ({projects.length})
           </button>
+          <button
+            className={`tab-btn ${activeTab === 'freshers' ? 'active' : ''}`}
+            onClick={() => setActiveTab('freshers')}
+          >
+            👥 Fresher ({freshers.length})
+          </button>
         </div>
 
         <div className="controls">
           <div className="search-filter">
             <input
               type="text"
-              placeholder={activeTab === 'centers' ? "Tìm kiếm trung tâm..." : "Tìm kiếm dự án..."}
+              placeholder={
+                activeTab === 'centers' ? "Tìm kiếm trung tâm..." : 
+                activeTab === 'projects' ? "Tìm kiếm dự án..." : 
+                "Tìm kiếm fresher..."
+              }
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="search-input"
@@ -175,7 +248,7 @@ function App() {
                   <option key={field} value={field}>{field}</option>
                 ))}
               </select>
-            ) : (
+            ) : activeTab === 'projects' ? (
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
@@ -186,6 +259,17 @@ function App() {
                   <option key={status} value={status}>{status}</option>
                 ))}
               </select>
+            ) : (
+              <select
+                value={filterGender}
+                onChange={(e) => setFilterGender(e.target.value)}
+                className="filter-select"
+              >
+                <option value="all">Tất cả giới tính</option>
+                {uniqueGenders.map(gender => (
+                  <option key={gender} value={gender}>{gender}</option>
+                ))}
+              </select>
             )}
           </div>
           
@@ -193,7 +277,11 @@ function App() {
             onClick={() => setShowForm(true)}
             className="add-btn"
           >
-            + {activeTab === 'centers' ? 'Thêm trung tâm mới' : 'Thêm dự án mới'}
+            + {
+              activeTab === 'centers' ? 'Thêm trung tâm mới' : 
+              activeTab === 'projects' ? 'Thêm dự án mới' : 
+              'Thêm fresher mới'
+            }
           </button>
         </div>
 
@@ -204,11 +292,18 @@ function App() {
               onSubmit={editingItem ? updateCenter : addCenter}
               onCancel={cancelEdit}
             />
-          ) : (
+          ) : activeTab === 'projects' ? (
             <ProjectForm
               project={editingItem}
               centers={centers}
               onSubmit={editingItem ? updateProject : addProject}
+              onCancel={cancelEdit}
+            />
+          ) : (
+            <FresherForm
+              fresher={editingItem}
+              centers={centers}
+              onSubmit={editingItem ? updateFresher : addFresher}
               onCancel={cancelEdit}
             />
           )
@@ -221,13 +316,22 @@ function App() {
               onEdit={startEdit}
               onDelete={deleteCenter}
             />
-          ) : (
+          ) : activeTab === 'projects' ? (
             <ProjectsList
               projects={filteredProjects}
               centers={centers}
               onEdit={startEdit}
               onDelete={deleteProject}
               getCenterName={getCenterName}
+            />
+          ) : (
+            <FreshersList
+              freshers={filteredFreshers}
+              centers={centers}
+              onEdit={startEdit}
+              onDelete={deleteFresher}
+              getCenterName={getCenterName}
+              formatDate={formatDate}
             />
           )}
         </div>
@@ -243,12 +347,12 @@ function App() {
             <span className="stat-value">{projects.length}</span>
           </div>
           <div className="stat-item">
-            <span className="stat-label">Lĩnh vực:</span>
-            <span className="stat-value">{uniqueFields.length}</span>
+            <span className="stat-label">Tổng fresher:</span>
+            <span className="stat-value">{freshers.length}</span>
           </div>
           <div className="stat-item">
-            <span className="stat-label">Trạng thái:</span>
-            <span className="stat-value">{uniqueStatuses.length}</span>
+            <span className="stat-label">Lĩnh vực:</span>
+            <span className="stat-value">{uniqueFields.length}</span>
           </div>
         </div>
       </div>
@@ -455,6 +559,154 @@ function ProjectForm({ project, centers, onSubmit, onCancel }) {
   )
 }
 
+// Fresher Form Component
+function FresherForm({ fresher, centers, onSubmit, onCancel }) {
+  const [formData, setFormData] = useState({
+    name: fresher?.name || '',
+    birthDate: fresher?.birthDate || '',
+    gender: fresher?.gender || 'Nam',
+    phone: fresher?.phone || '',
+    address: fresher?.address || '',
+    description: fresher?.description || '',
+    centerId: fresher?.centerId || ''
+  })
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    if (!formData.name.trim() || !formData.phone.trim() || !formData.centerId) {
+      alert('Vui lòng điền đầy đủ thông tin bắt buộc!')
+      return
+    }
+    
+    if (fresher) {
+      onSubmit(fresher.id, formData)
+    } else {
+      onSubmit(formData)
+    }
+  }
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    })
+  }
+
+  return (
+    <div className="form-overlay">
+      <div className="form-container">
+        <h2>{fresher ? 'Chỉnh sửa fresher' : 'Thêm fresher mới'}</h2>
+        
+        <form onSubmit={handleSubmit} className="fresher-form">
+          <div className="form-group">
+            <label htmlFor="name">Tên fresher *</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="Nhập tên fresher..."
+              required
+            />
+          </div>
+
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="birthDate">Ngày sinh</label>
+              <input
+                type="date"
+                id="birthDate"
+                name="birthDate"
+                value={formData.birthDate}
+                onChange={handleChange}
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="gender">Giới tính</label>
+              <select
+                id="gender"
+                name="gender"
+                value={formData.gender}
+                onChange={handleChange}
+              >
+                <option value="Nam">Nam</option>
+                <option value="Nữ">Nữ</option>
+                <option value="Khác">Khác</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="phone">Số điện thoại *</label>
+            <input
+              type="tel"
+              id="phone"
+              name="phone"
+              value={formData.phone}
+              onChange={handleChange}
+              placeholder="Nhập số điện thoại..."
+              required
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="address">Địa chỉ</label>
+            <textarea
+              id="address"
+              name="address"
+              value={formData.address}
+              onChange={handleChange}
+              placeholder="Nhập địa chỉ..."
+              rows="2"
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="description">Mô tả</label>
+            <textarea
+              id="description"
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              placeholder="Nhập mô tả về fresher..."
+              rows="3"
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="centerId">Trung tâm *</label>
+            <select
+              id="centerId"
+              name="centerId"
+              value={formData.centerId}
+              onChange={handleChange}
+              required
+            >
+              <option value="">Chọn trung tâm</option>
+              {centers.map(center => (
+                <option key={center.id} value={center.id}>
+                  {center.name} - {center.field}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-actions">
+            <button type="button" onClick={onCancel} className="cancel-btn">
+              Hủy
+            </button>
+            <button type="submit" className="submit-btn">
+              {fresher ? 'Cập nhật' : 'Thêm mới'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
 // Centers List Component
 function CentersList({ centers, onEdit, onDelete }) {
   if (centers.length === 0) {
@@ -502,6 +754,34 @@ function ProjectsList({ projects, centers, onEdit, onDelete, getCenterName }) {
           centerName={getCenterName(project.centerId)}
           onEdit={onEdit}
           onDelete={onDelete}
+        />
+      ))}
+    </div>
+  )
+}
+
+// Freshers List Component
+function FreshersList({ freshers, centers, onEdit, onDelete, getCenterName, formatDate }) {
+  if (freshers.length === 0) {
+    return (
+      <div className="empty-state">
+        <div className="empty-icon">👥</div>
+        <h3>Chưa có fresher nào</h3>
+        <p>Hãy thêm fresher đầu tiên của bạn!</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="freshers-grid">
+      {freshers.map(fresher => (
+        <FresherCard
+          key={fresher.id}
+          fresher={fresher}
+          centerName={getCenterName(fresher.centerId)}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          formatDate={formatDate}
         />
       ))}
     </div>
@@ -634,6 +914,92 @@ function ProjectCard({ project, centerName, onEdit, onDelete }) {
           <div className="info-item">
             <span className="label">🔄 Cập nhật:</span>
             <span className="value">{project.updatedAt}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// Fresher Card Component
+function FresherCard({ fresher, centerName, onEdit, onDelete, formatDate }) {
+  const getGenderIcon = (gender) => {
+    switch (gender) {
+      case 'Nam': return '👨'
+      case 'Nữ': return '👩'
+      default: return '👤'
+    }
+  }
+
+  return (
+    <div className="fresher-card">
+      <div className="card-header">
+        <h3 className="fresher-name">{fresher.name}</h3>
+        <div className="card-actions">
+          <button
+            onClick={() => onEdit(fresher)}
+            className="action-btn edit-btn"
+            title="Chỉnh sửa"
+          >
+            ✏️
+          </button>
+          <button
+            onClick={() => onDelete(fresher.id)}
+            className="action-btn delete-btn"
+            title="Xóa"
+          >
+            🗑️
+          </button>
+        </div>
+      </div>
+
+      <div className="card-content">
+        <div className="info-item">
+          <span className="label">{getGenderIcon(fresher.gender)} Giới tính:</span>
+          <span className="value">{fresher.gender}</span>
+        </div>
+        
+        <div className="info-item">
+          <span className="label">📅 Ngày sinh:</span>
+          <span className="value">{formatDate(fresher.birthDate)}</span>
+        </div>
+
+        <div className="info-item">
+          <span className="label">📞 SĐT:</span>
+          <span className="value">{fresher.phone}</span>
+        </div>
+        
+        <div className="info-item">
+          <span className="label">📍 Địa chỉ:</span>
+          <span className="value">{fresher.address || 'Chưa cập nhật'}</span>
+        </div>
+
+        {fresher.description && (
+          <div className="info-item">
+            <span className="label">📝 Mô tả:</span>
+            <span className="value">{fresher.description}</span>
+          </div>
+        )}
+
+        <div className="info-item">
+          <span className="label">🏢 Trung tâm:</span>
+          <span className="value">{centerName}</span>
+        </div>
+
+        <div className="info-item">
+          <span className="label">🆔 ID:</span>
+          <span className="value">{fresher.id}</span>
+        </div>
+
+        <div className="info-item">
+          <span className="label">📅 Tạo lúc:</span>
+          <span className="value">{fresher.createdAt}</span>
+        </div>
+
+        {fresher.updatedAt && (
+          <div className="info-item">
+            <span className="label">🔄 Cập nhật:</span>
+            <span className="value">{fresher.updatedAt}</span>
           </div>
         )}
       </div>
