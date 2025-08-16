@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react'
 import './App.css'
+import Header from './components/Header'
+import Sidebar from './components/Sidebar'
+import Footer from './components/Footer'
 import CentersPage from './pages/CentersPage'
 import ProjectsPage from './pages/ProjectsPage'
 import FreshersPage from './pages/FreshersPage'
@@ -17,6 +20,7 @@ function App() {
   const [filterField, setFilterField] = useState('all')
   const [filterStatus, setFilterStatus] = useState('all')
   const [filterGender, setFilterGender] = useState('all')
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
 
   // Load data from localStorage on component mount, or use fake data if empty
   useEffect(() => {
@@ -151,6 +155,14 @@ function App() {
     setEditingItem(null)
   }
 
+  const toggleSidebar = () => {
+    setIsSidebarOpen(!isSidebarOpen)
+  }
+
+  const handleTabChange = (tabId) => {
+    setActiveTab(tabId)
+  }
+
   // Filtering and Search
   const filteredCenters = centers.filter(center => {
     const matchesSearch = center.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -210,177 +222,174 @@ function App() {
 
   return (
     <div className="app">
-      <div className="container">
-        <header className="header">
-          <h1>🏢 Quản lý Trung tâm, Dự án & Fresher</h1>
-          <p>Hệ thống quản lý thông tin trung tâm đào tạo, dự án và fresher</p>
-        </header>
-
-        {/* Tab Navigation */}
-        <div className="tab-navigation">
-          <button
-            className={`tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
-            onClick={() => setActiveTab('dashboard')}
-          >
-            📊 Dashboard
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'centers' ? 'active' : ''}`}
-            onClick={() => setActiveTab('centers')}
-          >
-            🏢 Trung tâm ({centers.length})
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'projects' ? 'active' : ''}`}
-            onClick={() => setActiveTab('projects')}
-          >
-            📋 Dự án ({projects.length})
-          </button>
-          <button
-            className={`tab-btn ${activeTab === 'freshers' ? 'active' : ''}`}
-            onClick={() => setActiveTab('freshers')}
-          >
-            👥 Fresher ({freshers.length})
-          </button>
-        </div>
-
-        {/* Controls - chỉ hiển thị khi không phải dashboard */}
-        {activeTab !== 'dashboard' && (
-          <div className="controls">
-            <div className="search-filter">
-              <input
-                type="text"
-                placeholder={
-                  activeTab === 'centers' ? "Tìm kiếm trung tâm..." : 
-                  activeTab === 'projects' ? "Tìm kiếm dự án..." : 
-                  "Tìm kiếm fresher..."
-                }
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="search-input"
-              />
-              {activeTab === 'centers' ? (
-                <select
-                  value={filterField}
-                  onChange={(e) => setFilterField(e.target.value)}
-                  className="filter-select"
-                >
-                  <option value="all">Tất cả lĩnh vực</option>
-                  {uniqueFields.map(field => (
-                    <option key={field} value={field}>{field}</option>
-                  ))}
-                </select>
-              ) : activeTab === 'projects' ? (
-                <select
-                  value={filterStatus}
-                  onChange={(e) => setFilterStatus(e.target.value)}
-                  className="filter-select"
-                >
-                  <option value="all">Tất cả trạng thái</option>
-                  {uniqueStatuses.map(status => (
-                    <option key={status} value={status}>{status}</option>
-                  ))}
-                </select>
-              ) : (
-                <select
-                  value={filterGender}
-                  onChange={(e) => setFilterGender(e.target.value)}
-                  className="filter-select"
-                >
-                  <option value="all">Tất cả giới tính</option>
-                  {uniqueGenders.map(gender => (
-                    <option key={gender} value={gender}>{gender}</option>
-                  ))}
-                </select>
-              )}
-            </div>
-            
-            <button
-              onClick={() => setShowForm(true)}
-              className="add-btn"
-            >
-              + {
-                activeTab === 'centers' ? 'Thêm trung tâm mới' : 
-                activeTab === 'projects' ? 'Thêm dự án mới' : 
-                'Thêm fresher mới'
-              }
-            </button>
+      <Header onToggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
+      
+      <div className="main-container">
+        <Sidebar 
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          isOpen={isSidebarOpen}
+          centers={centers}
+          projects={projects}
+          freshers={freshers}
+        />
+        
+        <div className="main-content">
+          <div className="content-header">
+            <h2 className="page-title">
+              {activeTab === 'dashboard' && '📊 Dashboard - Tổng quan hệ thống'}
+              {activeTab === 'centers' && '🏢 Quản lý Trung tâm'}
+              {activeTab === 'projects' && '📋 Quản lý Dự án'}
+              {activeTab === 'freshers' && '👥 Quản lý Fresher'}
+            </h2>
+            <p className="page-description">
+              {activeTab === 'dashboard' && 'Thống kê và phân tích dữ liệu hệ thống quản lý'}
+              {activeTab === 'centers' && 'Quản lý thông tin trung tâm đào tạo'}
+              {activeTab === 'projects' && 'Quản lý thông tin dự án'}
+              {activeTab === 'freshers' && 'Quản lý thông tin fresher'}
+            </p>
           </div>
-        )}
 
-        <div className="content-container">
-          {activeTab === 'dashboard' ? (
-            <Dashboard
-              centers={centers}
-              projects={projects}
-              freshers={freshers}
-            />
-          ) : activeTab === 'centers' ? (
-            <CentersPage
-              centers={centers}
-              filteredCenters={filteredCenters}
-              onEdit={startEdit}
-              onDelete={deleteCenter}
-              showForm={showForm}
-              editingItem={editingItem}
-              onCancel={cancelEdit}
-              addCenter={addCenter}
-              updateCenter={updateCenter}
-            />
-          ) : activeTab === 'projects' ? (
-            <ProjectsPage
-              projects={projects}
-              filteredProjects={filteredProjects}
-              centers={centers}
-              onEdit={startEdit}
-              onDelete={deleteProject}
-              showForm={showForm}
-              editingItem={editingItem}
-              onCancel={cancelEdit}
-              addProject={addProject}
-              updateProject={updateProject}
-              getCenterName={getCenterName}
-            />
-          ) : (
-            <FreshersPage
-              freshers={freshers}
-              filteredFreshers={filteredFreshers}
-              centers={centers}
-              onEdit={startEdit}
-              onDelete={deleteFresher}
-              showForm={showForm}
-              editingItem={editingItem}
-              onCancel={cancelEdit}
-              addFresher={addFresher}
-              updateFresher={updateFresher}
-              getCenterName={getCenterName}
-              formatDate={formatDate}
-            />
+          {/* Controls - chỉ hiển thị khi không phải dashboard */}
+          {activeTab !== 'dashboard' && (
+            <div className="controls">
+              <div className="search-filter">
+                <input
+                  type="text"
+                  placeholder={
+                    activeTab === 'centers' ? "Tìm kiếm trung tâm..." : 
+                    activeTab === 'projects' ? "Tìm kiếm dự án..." : 
+                    "Tìm kiếm fresher..."
+                  }
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="search-input"
+                />
+                {activeTab === 'centers' ? (
+                  <select
+                    value={filterField}
+                    onChange={(e) => setFilterField(e.target.value)}
+                    className="filter-select"
+                  >
+                    <option value="all">Tất cả lĩnh vực</option>
+                    {uniqueFields.map(field => (
+                      <option key={field} value={field}>{field}</option>
+                    ))}
+                  </select>
+                ) : activeTab === 'projects' ? (
+                  <select
+                    value={filterStatus}
+                    onChange={(e) => setFilterStatus(e.target.value)}
+                    className="filter-select"
+                  >
+                    <option value="all">Tất cả trạng thái</option>
+                    {uniqueStatuses.map(status => (
+                      <option key={status} value={status}>{status}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <select
+                    value={filterGender}
+                    onChange={(e) => setFilterGender(e.target.value)}
+                    className="filter-select"
+                  >
+                    <option value="all">Tất cả giới tính</option>
+                    {uniqueGenders.map(gender => (
+                      <option key={gender} value={gender}>{gender}</option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              
+              <button
+                onClick={() => setShowForm(true)}
+                className="add-btn"
+              >
+                + {
+                  activeTab === 'centers' ? 'Thêm trung tâm mới' : 
+                  activeTab === 'projects' ? 'Thêm dự án mới' : 
+                  'Thêm fresher mới'
+                }
+              </button>
+            </div>
+          )}
+
+          <div className="content-container">
+            {activeTab === 'dashboard' ? (
+              <Dashboard
+                centers={centers}
+                projects={projects}
+                freshers={freshers}
+              />
+            ) : activeTab === 'centers' ? (
+              <CentersPage
+                centers={centers}
+                filteredCenters={filteredCenters}
+                onEdit={startEdit}
+                onDelete={deleteCenter}
+                showForm={showForm}
+                editingItem={editingItem}
+                onCancel={cancelEdit}
+                addCenter={addCenter}
+                updateCenter={updateCenter}
+              />
+            ) : activeTab === 'projects' ? (
+              <ProjectsPage
+                projects={projects}
+                filteredProjects={filteredProjects}
+                centers={centers}
+                onEdit={startEdit}
+                onDelete={deleteProject}
+                showForm={showForm}
+                editingItem={editingItem}
+                onCancel={cancelEdit}
+                addProject={addProject}
+                updateProject={updateProject}
+                getCenterName={getCenterName}
+              />
+            ) : (
+              <FreshersPage
+                freshers={freshers}
+                filteredFreshers={filteredFreshers}
+                centers={centers}
+                onEdit={startEdit}
+                onDelete={deleteFresher}
+                showForm={showForm}
+                editingItem={editingItem}
+                onCancel={cancelEdit}
+                addFresher={addFresher}
+                updateFresher={updateFresher}
+                getCenterName={getCenterName}
+                formatDate={formatDate}
+              />
+            )}
+          </div>
+
+          {/* Stats - chỉ hiển thị khi không phải dashboard */}
+          {activeTab !== 'dashboard' && (
+            <div className="stats">
+              <div className="stat-item">
+                <span className="stat-label">Tổng trung tâm:</span>
+                <span className="stat-value">{centers.length}</span>
+              </div>
+              <div className="stat-item">
+                <span className="stat-label">Tổng dự án:</span>
+                <span className="stat-value">{projects.length}</span>
+              </div>
+              <div className="stat-item">
+                <span className="stat-label">Tổng fresher:</span>
+                <span className="stat-value">{freshers.length}</span>
+              </div>
+              <div className="stat-item">
+                <span className="stat-label">Lĩnh vực:</span>
+                <span className="stat-value">{uniqueFields.length}</span>
+              </div>
+            </div>
           )}
         </div>
-
-        {/* Stats - chỉ hiển thị khi không phải dashboard */}
-        {activeTab !== 'dashboard' && (
-          <div className="stats">
-            <div className="stat-item">
-              <span className="stat-label">Tổng trung tâm:</span>
-              <span className="stat-value">{centers.length}</span>
-            </div>
-            <div className="stat-item">
-              <span className="stat-label">Tổng dự án:</span>
-              <span className="stat-value">{projects.length}</span>
-            </div>
-            <div className="stat-item">
-              <span className="stat-label">Tổng fresher:</span>
-              <span className="stat-value">{freshers.length}</span>
-            </div>
-            <div className="stat-item">
-              <span className="stat-label">Lĩnh vực:</span>
-              <span className="stat-value">{uniqueFields.length}</span>
-            </div>
-          </div>
-        )}
       </div>
+
+      <Footer />
     </div>
   )
 }

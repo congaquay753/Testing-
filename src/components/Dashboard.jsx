@@ -107,11 +107,6 @@ function Dashboard({ centers, projects, freshers }) {
 
   return (
     <div className="dashboard">
-      <div className="dashboard-header">
-        <h2>📊 Dashboard - Tổng quan hệ thống</h2>
-        <p>Thống kê và phân tích dữ liệu hệ thống quản lý</p>
-      </div>
-
       {/* Thống kê tổng quan */}
       <div className="stats-grid">
         <div className="stat-card">
