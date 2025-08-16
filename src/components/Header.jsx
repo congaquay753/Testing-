@@ -1,10 +1,11 @@
 import React, { useState } from 'react'
 
-function Header({ onToggleSidebar, isSidebarOpen }) {
+function Header({ onToggleSidebar, isSidebarOpen, user, onLogout }) {
   const [showUserMenu, setShowUserMenu] = useState(false)
 
-  const toggleUserMenu = () => {
-    setShowUserMenu(!showUserMenu)
+  const handleLogout = () => {
+    setShowUserMenu(false)
+    onLogout()
   }
 
   return (
@@ -13,76 +14,74 @@ function Header({ onToggleSidebar, isSidebarOpen }) {
         <button 
           className="sidebar-toggle"
           onClick={onToggleSidebar}
-          title={isSidebarOpen ? "Thu gọn sidebar" : "Mở rộng sidebar"}
+          aria-label="Toggle sidebar"
         >
-          <span className="hamburger">
-            <span className="line"></span>
-            <span className="line"></span>
-            <span className="line"></span>
+          <span className="hamburger-icon">
+            <span></span>
+            <span></span>
+            <span></span>
           </span>
         </button>
         
         <div className="logo">
-          <div className="logo-icon">🏢</div>
-          <div className="logo-text">
-            <h1>Management System</h1>
-            <span>Quản lý Trung tâm & Dự án</span>
-          </div>
+          <span className="logo-icon">🏢</span>
+          <span className="logo-text">MS System</span>
         </div>
       </div>
 
-      <div className="header-right">
-        <div className="header-actions">
-          <button className="notification-btn" title="Thông báo">
-            🔔
+      <div className="header-actions">
+        <button className="notification-btn" aria-label="Notifications">
+          <span className="notification-icon">🔔</span>
+          <span className="notification-badge">3</span>
+        </button>
+        
+        <div className="user-profile">
+          <button 
+            className="user-avatar"
+            onClick={() => setShowUserMenu(!showUserMenu)}
+            aria-label="User menu"
+          >
+            <span className="avatar-text">{user?.avatar || '👤'}</span>
           </button>
           
-          <div className="user-profile">
-            <button 
-              className="user-avatar"
-              onClick={toggleUserMenu}
-              title="Tài khoản người dùng"
-            >
-              <div className="avatar-icon">👤</div>
-              <span className="user-name">Admin User</span>
-              <span className="dropdown-arrow">▼</span>
-            </button>
-            
-            {showUserMenu && (
-              <div className="user-dropdown">
-                <div className="dropdown-header">
-                  <div className="user-info">
-                    <div className="user-avatar-large">👤</div>
-                    <div className="user-details">
-                      <div className="user-name-large">Admin User</div>
-                      <div className="user-email">admin@example.com</div>
-                      <div className="user-role">Quản trị viên</div>
-                    </div>
-                  </div>
+          {showUserMenu && (
+            <div className="user-dropdown">
+              <div className="user-info">
+                <div className="user-avatar-large">
+                  <span className="avatar-text-large">{user?.avatar || '👤'}</span>
                 </div>
-                
-                <div className="dropdown-menu">
-                  <button className="dropdown-item">
-                    <span className="item-icon">👤</span>
-                    <span>Hồ sơ cá nhân</span>
-                  </button>
-                  <button className="dropdown-item">
-                    <span className="item-icon">⚙️</span>
-                    <span>Cài đặt</span>
-                  </button>
-                  <button className="dropdown-item">
-                    <span className="item-icon">❓</span>
-                    <span>Trợ giúp</span>
-                  </button>
-                  <div className="dropdown-divider"></div>
-                  <button className="dropdown-item logout">
-                    <span className="item-icon">🚪</span>
-                    <span>Đăng xuất</span>
-                  </button>
+                <div className="user-details">
+                  <div className="user-name">{user?.name || 'User'}</div>
+                  <div className="user-role">{user?.role || 'user'}</div>
+                  <div className="user-username">@{user?.username || 'username'}</div>
                 </div>
               </div>
-            )}
-          </div>
+              
+              <div className="dropdown-divider"></div>
+              
+              <div className="dropdown-menu">
+                <button className="dropdown-item">
+                  <span className="item-icon">👤</span>
+                  <span>Hồ sơ cá nhân</span>
+                </button>
+                <button className="dropdown-item">
+                  <span className="item-icon">⚙️</span>
+                  <span>Cài đặt</span>
+                </button>
+                <button className="dropdown-item">
+                  <span className="item-icon">❓</span>
+                  <span>Trợ giúp</span>
+                </button>
+                
+                <div className="dropdown-divider"></div>
+                
+                <button className="dropdown-item logout-item" onClick={handleLogout}>
+                  <span className="item-icon">🚪</span>
+                  <span>Đăng xuất</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </header>

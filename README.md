@@ -1,264 +1,214 @@
-# 🏢 Quản lý Trung tâm, Dự án & Fresher
+# 🏢 MS System - Hệ thống Quản lý Trung tâm, Dự án & Fresher
 
-Hệ thống quản lý thông tin trung tâm đào tạo, dự án và fresher được xây dựng bằng ReactJS với giao diện đẹp và responsive.
+## 📋 Mô tả
+MS System là một ứng dụng web quản lý toàn diện được xây dựng bằng ReactJS, cung cấp các chức năng quản lý trung tâm đào tạo, dự án và fresher với giao diện hiện đại và dễ sử dụng.
 
-## 🚀 Tính năng chính
+## ✨ Tính năng chính
 
-### 1. 📊 Dashboard - Tổng quan hệ thống
-- **Thống kê tổng quan**: Hiển thị tổng trung tâm, dự án, fresher và trung tâm có fresher
-- **Biểu đồ tròn**: Thống kê fresher theo trung tâm với Chart.js
-- **Thống kê chi tiết**: Phân tích tỷ lệ fresher theo từng trung tâm
-- **Thống kê theo lĩnh vực**: Phân tích trung tâm, dự án và fresher theo từng lĩnh vực
-- **Thống kê trạng thái dự án**: Phân tích dự án theo trạng thái
+### 🔐 **Hệ thống Xác thực**
+- **Đăng nhập/Đăng xuất**: Hệ thống xác thực người dùng an toàn
+- **Quản lý phiên làm việc**: Lưu trữ thông tin đăng nhập trong localStorage
+- **Bảo mật**: Chỉ người dùng đã xác thực mới có thể truy cập hệ thống
+- **Demo Credentials**: 
+  - Username: `admin`
+  - Password: `admin123`
 
-### 2. 🎨 Giao diện hiện đại
-- **Header**: Logo, tên hệ thống và menu người dùng với dropdown
-- **Sidebar**: Navigation menu với thứ tự Dashboard → Trung tâm → Dự án → User
-- **Footer**: Thông tin hệ thống và liên kết hữu ích
-- **Responsive**: Tối ưu cho mọi thiết bị (desktop, tablet, mobile)
+### 📊 **Dashboard**
+- **Thống kê tổng quan**: Hiển thị số lượng trung tâm, dự án, fresher
+- **Biểu đồ tròn**: Thống kê fresher theo trung tâm
+- **Phân tích dữ liệu**: Thống kê theo lĩnh vực và trạng thái dự án
+- **Giao diện trực quan**: Sử dụng Chart.js để hiển thị dữ liệu
 
-### 3. Quản lý trung tâm (CRUD)
-- ✅ **Danh sách trung tâm**: Hiển thị tất cả trung tâm dưới dạng card đẹp mắt
-- ➕ **Thêm mới trung tâm**: Form thêm trung tâm với validation
-- ✏️ **Chỉnh sửa trung tâm**: Cập nhật thông tin trung tâm hiện có
-- 🗑️ **Xóa trung tâm**: Xóa trung tâm với xác nhận (kiểm tra ràng buộc dự án)
+### 🏢 **Quản lý Trung tâm**
+- **Danh sách trung tâm**: Hiển thị tất cả trung tâm với thông tin chi tiết
+- **Thêm trung tâm mới**: Form nhập liệu với validation
+- **Chỉnh sửa trung tâm**: Cập nhật thông tin trung tâm
+- **Xóa trung tâm**: Xóa trung tâm (có kiểm tra ràng buộc)
+- **Thông tin trung tâm**: ID, Tên, Lĩnh vực, Địa chỉ
 
-### 4. Quản lý dự án (CRUD)
-- ✅ **Danh sách dự án**: Hiển thị tất cả dự án với thông tin chi tiết
-- ➕ **Thêm mới dự án**: Form thêm dự án với liên kết đến trung tâm
-- ✏️ **Chỉnh sửa dự án**: Cập nhật thông tin dự án hiện có
-- 🗑️ **Xóa dự án**: Xóa dự án với xác nhận
+### 📋 **Quản lý Dự án**
+- **Danh sách dự án**: Hiển thị tất cả dự án với thông tin chi tiết
+- **Thêm dự án mới**: Form nhập liệu với validation
+- **Chỉnh sửa dự án**: Cập nhật thông tin dự án
+- **Xóa dự án**: Xóa dự án
+- **Thông tin dự án**: ID, Tên, Mô tả, ID trung tâm, Trạng thái dự án
+- **Liên kết trung tâm**: Dự án phải được liên kết với một trung tâm
 
-### 5. Quản lý Fresher (CRUD)
-- ✅ **Danh sách fresher**: Hiển thị tất cả fresher với thông tin chi tiết
-- ➕ **Thêm mới fresher**: Form thêm fresher với liên kết đến trung tâm
-- ✏️ **Chỉnh sửa fresher**: Cập nhật thông tin fresher hiện có
-- 🗑️ **Xóa fresher**: Xóa fresher với xác nhận
+### 👥 **Quản lý Fresher**
+- **Danh sách fresher**: Hiển thị tất cả fresher với thông tin chi tiết
+- **Thêm fresher mới**: Form nhập liệu với validation
+- **Chỉnh sửa fresher**: Cập nhật thông tin fresher
+- **Xóa fresher**: Xóa fresher
+- **Thông tin fresher**: ID, Tên, Ngày sinh, Giới tính, SĐT, Địa chỉ, Mô tả, ID trung tâm
+- **Liên kết trung tâm**: Fresher phải được liên kết với một trung tâm
 
-### 6. Thông tin trung tâm
-- 🆔 **ID**: Mã định danh duy nhất (tự động tạo)
-- 🏷️ **Tên**: Tên trung tâm đào tạo
-- 🎯 **Lĩnh vực**: Lĩnh vực hoạt động của trung tâm
-- 📍 **Địa chỉ**: Địa chỉ chi tiết của trung tâm
-- 📅 **Thời gian**: Thời gian tạo và cập nhật
+### 🔍 **Tìm kiếm & Lọc**
+- **Tìm kiếm**: Tìm kiếm theo từ khóa trong tên, mô tả, địa chỉ
+- **Lọc dữ liệu**: Lọc theo lĩnh vực (trung tâm), trạng thái (dự án), giới tính (fresher)
+- **Kết quả tìm kiếm**: Hiển thị số lượng kết quả tìm kiếm
 
-### 7. Thông tin dự án
-- 🆔 **ID**: Mã định danh duy nhất (tự động tạo)
-- 🏷️ **Tên**: Tên dự án
-- 📝 **Mô tả**: Mô tả chi tiết về dự án
-- 🏢 **ID trung tâm**: Liên kết đến trung tâm quản lý
-- 📊 **Trạng thái**: Trạng thái dự án (Chưa bắt đầu, Đang thực hiện, Hoàn thành, Tạm dừng, Hủy bỏ)
-- 📅 **Thời gian**: Thời gian tạo và cập nhật
-
-### 8. Thông tin fresher
-- 🆔 **ID**: Mã định danh duy nhất (tự động tạo)
-- 🏷️ **Tên**: Tên fresher
-- 📅 **Ngày sinh**: Ngày sinh (tùy chọn)
-- **Giới tính**: Nam/Nữ/Khác
-- 📞 **SDT**: Số điện thoại (bắt buộc)
-- 📍 **Địa chỉ**: Địa chỉ (tùy chọn)
-- 📝 **Mô tả**: Mô tả về fresher (tùy chọn)
-- 🏢 **ID trung tâm**: Liên kết đến trung tâm (bắt buộc)
-
-### 9. Tính năng bổ sung
-- 🔍 **Tìm kiếm**: Tìm kiếm theo tên, lĩnh vực, địa chỉ (trung tâm) hoặc tên, mô tả (dự án) hoặc tên, SĐT, địa chỉ (fresher)
-- 🎛️ **Lọc**: Lọc trung tâm theo lĩnh vực, lọc dự án theo trạng thái, lọc fresher theo giới tính
-- 🏷️ **Sidebar Navigation**: Menu điều hướng với thứ tự Dashboard → Trung tâm → Dự án → User
-- 🔗 **Liên kết dữ liệu**: Dự án và fresher liên kết với trung tâm, không thể xóa trung tâm có dự án hoặc fresher
-- 💾 **Lưu trữ**: Dữ liệu được lưu trong localStorage
-- 📱 **Responsive**: Giao diện tối ưu cho mọi thiết bị
-- 🎭 **Fake Data**: Dữ liệu mẫu sẵn có khi khởi động lần đầu
-- 📊 **Biểu đồ tương tác**: Biểu đồ tròn với tooltip và legend chi tiết
-- 👤 **User Menu**: Dropdown menu với thông tin người dùng và các tùy chọn
+### 🎨 **Giao diện người dùng**
+- **Header**: Logo, toggle sidebar, thông báo, menu người dùng
+- **Sidebar**: Navigation menu với số lượng item
+- **Footer**: Thông tin hệ thống và liên kết
+- **Responsive**: Tương thích với mọi thiết bị
+- **Modern Design**: Giao diện hiện đại với gradient và shadow
 
 ## 🛠️ Công nghệ sử dụng
 
-- **React 18** - Thư viện UI với Hooks (useState, useEffect)
-- **Vite 4** - Build tool nhanh và hiện đại
-- **Chart.js** - Thư viện vẽ biểu đồ mạnh mẽ
-- **React-Chartjs-2** - Wrapper React cho Chart.js
-- **CSS3** - Styling với gradient, animation, responsive design
-- **LocalStorage** - Lưu trữ dữ liệu local
-- **ES6+** - JavaScript hiện đại
+- **Frontend**: ReactJS 18
+- **Build Tool**: Vite 7
+- **Styling**: CSS3 với Grid, Flexbox
+- **Charts**: Chart.js + React-Chartjs-2
+- **State Management**: React Hooks (useState, useEffect)
+- **Data Persistence**: LocalStorage
+- **Icons**: Emoji icons (không cần thư viện ngoài)
 
-## 📁 Cấu trúc project
+## 🚀 Cài đặt và chạy
 
-```
-src/
-├── components/           # Các component tái sử dụng
-│   ├── Header.jsx       # Header với logo và user menu
-│   ├── Sidebar.jsx      # Sidebar navigation
-│   ├── Footer.jsx       # Footer với thông tin hệ thống
-│   ├── Dashboard.jsx    # Dashboard với biểu đồ và thống kê
-│   ├── CenterCard.jsx   # Card hiển thị trung tâm
-│   ├── ProjectCard.jsx  # Card hiển thị dự án
-│   ├── FresherCard.jsx  # Card hiển thị fresher
-│   ├── CenterForm.jsx   # Form thêm/sửa trung tâm
-│   ├── ProjectForm.jsx  # Form thêm/sửa dự án
-│   └── FresherForm.jsx  # Form thêm/sửa fresher
-├── pages/               # Các page chính
-│   ├── CentersPage.jsx  # Trang quản lý trung tâm
-│   ├── ProjectsPage.jsx # Trang quản lý dự án
-│   └── FreshersPage.jsx # Trang quản lý fresher
-├── data/                # Dữ liệu mẫu
-│   └── fakeData.js      # Fake data với 5 trung tâm, 10 dự án, 20 fresher
-├── App.jsx              # Component chính với logic quản lý và layout
-├── App.css              # Styles cho toàn bộ ứng dụng
-├── index.css            # Global styles
-└── main.jsx             # Entry point
-```
+### Yêu cầu hệ thống
+- Node.js >= 20.19.0
+- npm >= 10.8.0
 
-## 📊 Fake Data
-
-Hệ thống được cung cấp sẵn dữ liệu mẫu:
-
-- **5 Trung tâm**: Công nghệ thông tin, Ngoại ngữ, Kinh doanh, Thiết kế, Marketing
-- **10 Dự án**: Các dự án đa dạng với trạng thái khác nhau
-- **20 Fresher**: Danh sách fresher với thông tin đầy đủ
-
-## 📦 Cài đặt
-
-1. Clone repository:
+### Cài đặt
 ```bash
+# Clone repository
 git clone <repository-url>
 cd do_an
-```
 
-2. Cài đặt dependencies:
-```bash
+# Cài đặt dependencies
 npm install
-```
 
-3. Chạy ứng dụng:
-```bash
+# Chạy ứng dụng
 npm run dev
 ```
 
-4. Mở trình duyệt và truy cập: `http://localhost:5173`
+### Truy cập
+- **Local**: http://localhost:5173/
+- **Network**: Sử dụng `--host` để expose ra network
 
-## 🏗️ Build production
+## 📱 Hướng dẫn sử dụng
 
-```bash
-npm run build
+### 1. **Đăng nhập hệ thống**
+- Truy cập ứng dụng
+- Sử dụng demo credentials:
+  - Username: `admin`
+  - Password: `admin123`
+- Click "Đăng nhập"
+
+### 2. **Sử dụng Dashboard**
+- Xem tổng quan hệ thống
+- Phân tích dữ liệu qua biểu đồ
+- Thống kê theo từng trung tâm
+
+### 3. **Quản lý Trung tâm**
+- Xem danh sách trung tâm
+- Thêm trung tâm mới
+- Chỉnh sửa thông tin trung tâm
+- Xóa trung tâm (nếu không có dự án/fresher liên quan)
+
+### 4. **Quản lý Dự án**
+- Xem danh sách dự án
+- Thêm dự án mới (chọn trung tâm)
+- Chỉnh sửa thông tin dự án
+- Xóa dự án
+
+### 5. **Quản lý Fresher**
+- Xem danh sách fresher
+- Thêm fresher mới (chọn trung tâm)
+- Chỉnh sửa thông tin fresher
+- Xóa fresher
+
+### 6. **Tìm kiếm & Lọc**
+- Sử dụng ô tìm kiếm để tìm kiếm theo từ khóa
+- Sử dụng dropdown để lọc dữ liệu
+- Xem kết quả tìm kiếm và lọc
+
+### 7. **Đăng xuất**
+- Click vào avatar người dùng
+- Chọn "Đăng xuất" từ dropdown menu
+
+## 🏗️ Cấu trúc dự án
+
+```
+src/
+├── components/          # Các component UI
+│   ├── Header.jsx      # Header với logo và user menu
+│   ├── Sidebar.jsx     # Sidebar navigation
+│   ├── Footer.jsx      # Footer
+│   ├── Dashboard.jsx   # Dashboard với charts
+│   ├── Login.jsx       # Form đăng nhập
+│   ├── CenterCard.jsx  # Card hiển thị trung tâm
+│   ├── ProjectCard.jsx # Card hiển thị dự án
+│   └── FresherCard.jsx # Card hiển thị fresher
+├── pages/              # Các trang chính
+│   ├── CentersPage.jsx # Trang quản lý trung tâm
+│   ├── ProjectsPage.jsx# Trang quản lý dự án
+│   └── FreshersPage.jsx# Trang quản lý fresher
+├── data/               # Dữ liệu mẫu
+│   └── fakeData.js     # Fake data cho centers, projects, freshers
+├── App.jsx             # Component chính
+├── App.css             # Styles chính
+└── index.css           # Global styles
 ```
 
-## 📱 Cách sử dụng
+## 📊 Dữ liệu mẫu
 
-### Giao diện chính
-1. **Header**: Logo hệ thống, tên và menu người dùng
-2. **Sidebar**: Menu điều hướng với 4 mục chính
-3. **Main Content**: Nội dung chính của từng trang
-4. **Footer**: Thông tin hệ thống và liên kết
+### Trung tâm (5 trung tâm)
+- Các lĩnh vực: Công nghệ thông tin, Marketing, Kinh doanh, Thiết kế, Tài chính
 
-### Sidebar Navigation
-- **📊 Dashboard**: Trang tổng quan với thống kê và biểu đồ
-- **🏢 Trung tâm**: Quản lý trung tâm đào tạo
-- **📋 Dự án**: Quản lý dự án
-- **👥 User**: Quản lý fresher
+### Dự án (10 dự án)
+- Các trạng thái: Đang thực hiện, Hoàn thành, Tạm dừng, Hủy bỏ
+- Liên kết với trung tâm
 
-### Dashboard
-1. **Mặc định**: Ứng dụng mở với tab Dashboard
-2. **Thống kê tổng quan**: 4 card thống kê tổng quan
-3. **Biểu đồ tròn**: Xem phân bố fresher theo trung tâm
-4. **Thống kê chi tiết**: Xem tỷ lệ phần trăm và progress bar
-5. **Thống kê bổ sung**: Xem thống kê theo lĩnh vực và trạng thái dự án
+### Fresher (20 fresher)
+- Giới tính: Nam, Nữ
+- Liên kết với trung tâm
+- Thông tin cá nhân đầy đủ
 
-### Quản lý trung tâm
-1. **Chuyển tab**: Click vào menu "🏢 Trung tâm" trong sidebar
-2. **Thêm trung tâm**: Click nút **"+ Thêm trung tâm mới"**
-3. **Chỉnh sửa**: Click nút **✏️** trên card trung tâm
-4. **Xóa**: Click nút **🗑️** trên card trung tâm (kiểm tra ràng buộc)
+## 🔒 Bảo mật
 
-### Quản lý dự án
-1. **Chuyển tab**: Click vào menu "📋 Dự án" trong sidebar
-2. **Thêm dự án**: Click nút **"+ Thêm dự án mới"**
-   - Chọn trung tâm từ dropdown
-   - Chọn trạng thái dự án
-3. **Chỉnh sửa**: Click nút **✏️** trên card dự án
-4. **Xóa**: Click nút **🗑️** trên card dự án
-
-### Quản lý fresher
-1. **Chuyển tab**: Click vào menu "👥 User" trong sidebar
-2. **Thêm fresher**: Click nút **"+ Thêm fresher mới"**
-   - Điền thông tin cá nhân
-   - Chọn trung tâm từ dropdown
-3. **Chỉnh sửa**: Click nút **✏️** trên card fresher
-4. **Xóa**: Click nút **🗑️** trên card fresher
-
-### User Menu (Header)
-1. **Click avatar**: Mở dropdown menu người dùng
-2. **Hồ sơ cá nhân**: Xem và chỉnh sửa thông tin cá nhân
-3. **Cài đặt**: Cấu hình hệ thống
-4. **Trợ giúp**: Hướng dẫn sử dụng
-5. **Đăng xuất**: Thoát khỏi hệ thống
-
-### Tìm kiếm và lọc
-- **Tìm kiếm**: Nhập từ khóa vào ô tìm kiếm
-- **Lọc trung tâm**: Chọn lĩnh vực từ dropdown
-- **Lọc dự án**: Chọn trạng thái từ dropdown
-- **Lọc fresher**: Chọn giới tính từ dropdown
-
-## 🎨 Giao diện
-
-- **Header**: Gradient đẹp mắt với logo, tên hệ thống và user menu
-- **Sidebar**: Navigation menu với icon và số lượng items
-- **Main Content**: Nội dung chính với header trang và controls
-- **Dashboard**: Thống kê tổng quan với biểu đồ tròn tương tác
-- **Controls**: Thanh tìm kiếm, lọc và nút thêm mới
-- **Form Modal**: Form thêm/sửa với overlay đẹp mắt
-- **Center/Project/Fresher Cards**: Card design với hover effect và shadow
-- **Status Badges**: Hiển thị trạng thái dự án với màu sắc
-- **Gender Icons**: Icon giới tính (👨👩👤) trên card fresher
-- **Footer**: Thông tin hệ thống và liên kết hữu ích
-- **Responsive**: Tự động điều chỉnh layout cho mobile và desktop
-
-## 🔗 Liên kết dữ liệu
-
-- **Dự án → Trung tâm**: Mỗi dự án phải thuộc về một trung tâm
-- **Fresher → Trung tâm**: Mỗi fresher phải thuộc về một trung tâm
-- **Ràng buộc xóa**: Không thể xóa trung tâm có dự án hoặc fresher đang liên kết
-- **Dropdown liên kết**: Form hiển thị danh sách trung tâm có sẵn
-- **Hiển thị tên**: Card hiển thị tên trung tâm thay vì ID
+- **Xác thực người dùng**: Hệ thống login/logout
+- **Quản lý phiên**: Lưu trữ thông tin đăng nhập
+- **Kiểm tra quyền**: Chỉ người dùng đã xác thực mới truy cập được
+- **Validation**: Kiểm tra dữ liệu đầu vào
 
 ## 📱 Responsive Design
 
-- **Desktop**: Layout đầy đủ với sidebar cố định, header và footer
-- **Tablet**: Sidebar có thể ẩn/hiện, layout dọc cho nội dung
-- **Mobile**: Sidebar ẩn mặc định, header compact, layout stack
-- **Sidebar Toggle**: Nút hamburger để ẩn/hiện sidebar trên mobile
+- **Desktop**: Layout đầy đủ với sidebar mở rộng
+- **Tablet**: Layout điều chỉnh cho màn hình trung bình
+- **Mobile**: Layout dọc với sidebar có thể thu gọn
 
-## 🚀 Performance
+## 🎯 Tính năng nổi bật
 
-- Sử dụng React hooks (useState, useEffect) hiệu quả
-- Lazy loading với localStorage
-- CSS animations được tối ưu hóa
-- Responsive images và icons
-- Debounced search và filtering
-- Component separation cho tái sử dụng
-- Code splitting với pages riêng biệt
-- Chart.js với tối ưu hóa render
-- Sidebar toggle với CSS transform
+1. **Giao diện hiện đại**: Thiết kế Material Design với gradient và shadow
+2. **Dashboard trực quan**: Biểu đồ và thống kê real-time
+3. **Navigation thông minh**: Sidebar với số lượng item và active state
+4. **Tìm kiếm nâng cao**: Tìm kiếm và lọc dữ liệu linh hoạt
+5. **Responsive hoàn hảo**: Tương thích mọi thiết bị
+6. **Data persistence**: Lưu trữ dữ liệu local
+7. **User experience**: Loading states, error handling, smooth animations
 
-## 🔒 Tính năng bảo mật
+## 🔄 Phiên bản
 
-- Validation form input
-- Xác nhận trước khi xóa
-- Sanitize dữ liệu trước khi lưu
-- Kiểm tra ràng buộc dữ liệu
-- Bảo vệ dữ liệu liên kết
-- User authentication UI (sẵn sàng tích hợp backend)
+**Version 6.0.0** - Thêm hệ thống xác thực login/logout
 
-## 🤝 Đóng góp
+### Changelog
+- ✅ Thêm component Login với form đăng nhập đẹp mắt
+- ✅ Cập nhật Header với user menu và nút logout
+- ✅ Tích hợp hệ thống xác thực vào App.jsx
+- ✅ Quản lý trạng thái đăng nhập với localStorage
+- ✅ Bảo vệ các trang chỉ cho người dùng đã xác thực
+- ✅ Demo credentials: admin/admin123
+- ✅ Responsive design cho login và header
+- ✅ Smooth animations và hover effects
 
-Mọi đóng góp đều được chào đón! Hãy tạo issue hoặc pull request.
+## 📞 Hỗ trợ
 
-## 📄 License
-
-MIT License - Xem file LICENSE để biết thêm chi tiết.
+Nếu có vấn đề hoặc cần hỗ trợ, vui lòng liên hệ:
+- **Email**: support@mssystem.com
+- **Documentation**: Xem README.md để biết thêm chi tiết
 
 ---
 
-**Tác giả**: [Tên của bạn]  
-**Ngày tạo**: 2024  
-**Phiên bản**: 5.0.0  
-**Chức năng**: Quản lý trung tâm đào tạo, dự án và fresher (CRUD) với Header, Sidebar, Footer, Dashboard thống kê và fake data
+**MS System** - Hệ thống quản lý toàn diện cho trung tâm đào tạo 🚀

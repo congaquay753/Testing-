@@ -1,231 +1,312 @@
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import './App.css'
+
+// Import components
 import Header from './components/Header'
 import Sidebar from './components/Sidebar'
 import Footer from './components/Footer'
+import Dashboard from './components/Dashboard'
+import Login from './components/Login'
+
+// Import pages
 import CentersPage from './pages/CentersPage'
 import ProjectsPage from './pages/ProjectsPage'
 import FreshersPage from './pages/FreshersPage'
-import Dashboard from './components/Dashboard'
+
+// Import fake data
 import { fakeCenters, fakeProjects, fakeFreshers } from './data/fakeData'
 
 function App() {
+  // Authentication state
+  const [user, setUser] = useState(null)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+
+  // App state
+  const [activeTab, setActiveTab] = useState('dashboard')
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
+  
+  // Data state
   const [centers, setCenters] = useState([])
   const [projects, setProjects] = useState([])
   const [freshers, setFreshers] = useState([])
-  const [activeTab, setActiveTab] = useState('dashboard') // 'dashboard', 'centers', 'projects', or 'freshers'
+  
+  // Form state
   const [showForm, setShowForm] = useState(false)
   const [editingItem, setEditingItem] = useState(null)
+  
+  // Search and filter state
   const [searchTerm, setSearchTerm] = useState('')
-  const [filterField, setFilterField] = useState('all')
-  const [filterStatus, setFilterStatus] = useState('all')
-  const [filterGender, setFilterGender] = useState('all')
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
+  const [filterValue, setFilterValue] = useState('')
 
-  // Load data from localStorage on component mount, or use fake data if empty
+  // Check if user is already logged in (from localStorage)
+  useEffect(() => {
+    const savedUser = localStorage.getItem('user')
+    if (savedUser) {
+      try {
+        const userData = JSON.parse(savedUser)
+        setUser(userData)
+        setIsAuthenticated(true)
+      } catch (error) {
+        console.error('Error parsing saved user data:', error)
+        localStorage.removeItem('user')
+      }
+    }
+  }, [])
+
+  // Load data from localStorage or use fake data
   useEffect(() => {
     const savedCenters = localStorage.getItem('centers')
     const savedProjects = localStorage.getItem('projects')
     const savedFreshers = localStorage.getItem('freshers')
-    
-    if (savedCenters && JSON.parse(savedCenters).length > 0) {
-      setCenters(JSON.parse(savedCenters))
+
+    if (savedCenters && savedProjects && savedFreshers) {
+      try {
+        setCenters(JSON.parse(savedCenters))
+        setProjects(JSON.parse(savedProjects))
+        setFreshers(JSON.parse(savedFreshers))
+      } catch (error) {
+        console.error('Error parsing saved data:', error)
+        // Fallback to fake data
+        setCenters(fakeCenters)
+        setProjects(fakeProjects)
+        setFreshers(fakeFreshers)
+      }
     } else {
+      // Use fake data for initial load
       setCenters(fakeCenters)
-    }
-    
-    if (savedProjects && JSON.parse(savedProjects).length > 0) {
-      setProjects(JSON.parse(savedProjects))
-    } else {
       setProjects(fakeProjects)
-    }
-    
-    if (savedFreshers && JSON.parse(savedFreshers).length > 0) {
-      setFreshers(JSON.parse(savedFreshers))
-    } else {
       setFreshers(fakeFreshers)
     }
   }, [])
 
-  // Save data to localStorage whenever data changes
+  // Save data to localStorage whenever it changes
   useEffect(() => {
-    localStorage.setItem('centers', JSON.stringify(centers))
+    if (centers.length > 0) {
+      localStorage.setItem('centers', JSON.stringify(centers))
+    }
   }, [centers])
 
   useEffect(() => {
-    localStorage.setItem('projects', JSON.stringify(projects))
+    if (projects.length > 0) {
+      localStorage.setItem('projects', JSON.stringify(projects))
+    }
   }, [projects])
 
   useEffect(() => {
-    localStorage.setItem('freshers', JSON.stringify(freshers))
+    if (freshers.length > 0) {
+      localStorage.setItem('freshers', JSON.stringify(freshers))
+    }
   }, [freshers])
 
-  // Center Management Functions
+  // Authentication handlers
+  const handleLogin = (userData) => {
+    setUser(userData)
+    setIsAuthenticated(true)
+    localStorage.setItem('user', JSON.stringify(userData))
+  }
+
+  const handleLogout = () => {
+    setUser(null)
+    setIsAuthenticated(false)
+    localStorage.removeItem('user')
+    setActiveTab('dashboard')
+  }
+
+  // If not authenticated, show login page
+  if (!isAuthenticated) {
+    return <Login onLogin={handleLogin} />
+  }
+
+  // Helper functions
+  const getCenterName = (centerId) => {
+    const center = centers.find(c => c.id === centerId)
+    return center ? center.name : 'Không xác định'
+  }
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'Không xác định'
+    const date = new Date(dateString)
+    return date.toLocaleDateString('vi-VN')
+  }
+
+  // CRUD operations for Centers
   const addCenter = (centerData) => {
     const newCenter = {
-      id: Date.now(),
       ...centerData,
-      createdAt: new Date().toLocaleString()
+      id: Date.now()
     }
-    setCenters([...centers, newCenter])
+    setCenters(prev => [...prev, newCenter])
     setShowForm(false)
-  }
-
-  const updateCenter = (id, centerData) => {
-    setCenters(centers.map(center => 
-      center.id === id ? { ...center, ...centerData, updatedAt: new Date().toLocaleString() } : center
-    ))
     setEditingItem(null)
-    setShowForm(false)
   }
 
-  const deleteCenter = (id) => {
+  const updateCenter = (centerData) => {
+    setCenters(prev => prev.map(center => 
+      center.id === centerData.id ? centerData : center
+    ))
+    setShowForm(false)
+    setEditingItem(null)
+  }
+
+  const deleteCenter = (centerId) => {
     // Check if center has associated projects or freshers
-    const hasProjects = projects.some(project => project.centerId === id)
-    const hasFreshers = freshers.some(fresher => fresher.centerId === id)
+    const hasProjects = projects.some(project => project.centerId === centerId)
+    const hasFreshers = freshers.some(fresher => fresher.centerId === centerId)
     
     if (hasProjects || hasFreshers) {
-      alert('Không thể xóa trung tâm này vì có dự án hoặc fresher đang liên kết!')
+      alert('Không thể xóa trung tâm này vì có dự án hoặc fresher liên quan!')
       return
     }
     
-    if (window.confirm('Bạn có chắc chắn muốn xóa trung tâm này?')) {
-      setCenters(centers.filter(center => center.id !== id))
-    }
+    setCenters(prev => prev.filter(center => center.id !== centerId))
   }
 
-  // Project Management Functions
+  // CRUD operations for Projects
   const addProject = (projectData) => {
     const newProject = {
-      id: Date.now(),
       ...projectData,
-      createdAt: new Date().toLocaleString()
+      id: Date.now()
     }
-    setProjects([...projects, newProject])
+    setProjects(prev => [...prev, newProject])
     setShowForm(false)
-  }
-
-  const updateProject = (id, projectData) => {
-    setProjects(projects.map(project => 
-      project.id === id ? { ...project, ...projectData, updatedAt: new Date().toLocaleString() } : project
-    ))
     setEditingItem(null)
+  }
+
+  const updateProject = (projectData) => {
+    setProjects(prev => prev.map(project => 
+      project.id === projectData.id ? projectData : project
+    ))
     setShowForm(false)
+    setEditingItem(null)
   }
 
-  const deleteProject = (id) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa dự án này?')) {
-      setProjects(projects.filter(project => project.id !== id))
-    }
+  const deleteProject = (projectId) => {
+    setProjects(prev => prev.filter(project => project.id !== projectId))
   }
 
-  // Fresher Management Functions
+  // CRUD operations for Freshers
   const addFresher = (fresherData) => {
     const newFresher = {
-      id: Date.now(),
       ...fresherData,
-      createdAt: new Date().toLocaleString()
+      id: Date.now()
     }
-    setFreshers([...freshers, newFresher])
+    setFreshers(prev => [...prev, newFresher])
     setShowForm(false)
-  }
-
-  const updateFresher = (id, fresherData) => {
-    setFreshers(freshers.map(fresher => 
-      fresher.id === id ? { ...fresher, ...fresherData, updatedAt: new Date().toLocaleString() } : fresher
-    ))
     setEditingItem(null)
+  }
+
+  const updateFresher = (fresherData) => {
+    setFreshers(prev => prev.map(fresher => 
+      fresher.id === fresherData.id ? fresherData : fresher
+    ))
     setShowForm(false)
+    setEditingItem(null)
   }
 
-  const deleteFresher = (id) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa fresher này?')) {
-      setFreshers(freshers.filter(fresher => fresher.id !== id))
-    }
+  const deleteFresher = (fresherId) => {
+    setFreshers(prev => prev.filter(fresher => fresher.id !== fresherId))
   }
 
-  // Common Functions
-  const startEdit = (item) => {
+  // Edit handlers
+  const handleEdit = (item, type) => {
     setEditingItem(item)
     setShowForm(true)
   }
 
-  const cancelEdit = () => {
+  const handleCancel = () => {
     setShowForm(false)
     setEditingItem(null)
   }
 
+  // Tab change handler
+  const handleTabChange = (tab) => {
+    setActiveTab(tab)
+    setShowForm(false)
+    setEditingItem(null)
+    setSearchTerm('')
+    setFilterValue('')
+  }
+
+  // Toggle sidebar
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen)
   }
 
-  const handleTabChange = (tabId) => {
-    setActiveTab(tabId)
-  }
-
-  // Filtering and Search
-  const filteredCenters = centers.filter(center => {
-    const matchesSearch = center.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         center.field.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         center.address.toLowerCase().includes(searchTerm.toLowerCase())
+  // Filtered data based on search and filter
+  const getFilteredData = () => {
+    let filteredData = []
     
-    if (filterField === 'all') return matchesSearch
-    return matchesSearch && center.field === filterField
-  })
-
-  const filteredProjects = projects.filter(project => {
-    const matchesSearch = project.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         project.description.toLowerCase().includes(searchTerm.toLowerCase())
-    
-    let matchesStatus = true
-    if (filterStatus !== 'all') {
-      matchesStatus = project.status === filterStatus
+    switch (activeTab) {
+      case 'centers':
+        filteredData = centers.filter(center => 
+          center.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          center.field.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          center.address.toLowerCase().includes(searchTerm.toLowerCase())
+        )
+        if (filterValue) {
+          filteredData = filteredData.filter(center => center.field === filterValue)
+        }
+        break
+        
+      case 'projects':
+        filteredData = projects.filter(project => 
+          project.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          project.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          getCenterName(project.centerId).toLowerCase().includes(searchTerm.toLowerCase())
+        )
+        if (filterValue) {
+          filteredData = filteredData.filter(project => project.status === filterValue)
+        }
+        break
+        
+      case 'freshers':
+        filteredData = freshers.filter(fresher => 
+          fresher.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (fresher.address && fresher.address.toLowerCase().includes(searchTerm.toLowerCase())) ||
+          (fresher.description && fresher.description.toLowerCase().includes(searchTerm.toLowerCase())) ||
+          getCenterName(fresher.centerId).toLowerCase().includes(searchTerm.toLowerCase())
+        )
+        if (filterValue) {
+          filteredData = filteredData.filter(fresher => fresher.gender === filterValue)
+        }
+        break
+        
+      default:
+        filteredData = []
     }
     
-    return matchesSearch && matchesStatus
-  })
-
-  const filteredFreshers = freshers.filter(fresher => {
-    const matchesSearch = fresher.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         fresher.phone.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (fresher.address && fresher.address.toLowerCase().includes(searchTerm.toLowerCase())) ||
-                         (fresher.description && fresher.description.toLowerCase().includes(searchTerm.toLowerCase()))
-    
-    let matchesGender = true
-    if (filterGender !== 'all') {
-      matchesGender = fresher.gender === filterGender
-    }
-    
-    return matchesSearch && matchesGender
-  })
-
-  const uniqueFields = [...new Set(centers.map(center => center.field))]
-  const uniqueStatuses = [...new Set(projects.map(project => project.status))]
-  const uniqueGenders = [...new Set(freshers.map(fresher => fresher.gender))]
-
-  // Get center name by ID
-  const getCenterName = (centerId) => {
-    const center = centers.find(c => c.id === centerId)
-    return center ? center.name : 'Không tìm thấy'
+    return filteredData
   }
 
-  // Format date for display
-  const formatDate = (dateString) => {
-    if (!dateString) return 'N/A'
-    try {
-      const date = new Date(dateString)
-      return date.toLocaleDateString('vi-VN')
-    } catch {
-      return dateString
+  const filteredData = getFilteredData()
+
+  // Get unique values for filter options
+  const getFilterOptions = () => {
+    switch (activeTab) {
+      case 'centers':
+        return [...new Set(centers.map(center => center.field))]
+      case 'projects':
+        return ['Đang thực hiện', 'Hoàn thành', 'Tạm dừng', 'Hủy bỏ']
+      case 'freshers':
+        return ['Nam', 'Nữ']
+      default:
+        return []
     }
   }
+
+  const filterOptions = getFilterOptions()
 
   return (
     <div className="app">
-      <Header onToggleSidebar={toggleSidebar} isSidebarOpen={isSidebarOpen} />
+      <Header 
+        onToggleSidebar={toggleSidebar}
+        isSidebarOpen={isSidebarOpen}
+        user={user}
+        onLogout={handleLogout}
+      />
       
       <div className="main-container">
-        <Sidebar 
+        <Sidebar
           activeTab={activeTab}
           onTabChange={handleTabChange}
           isOpen={isSidebarOpen}
@@ -236,159 +317,128 @@ function App() {
         
         <div className="main-content">
           <div className="content-header">
-            <h2 className="page-title">
-              {activeTab === 'dashboard' && '📊 Dashboard - Tổng quan hệ thống'}
-              {activeTab === 'centers' && '🏢 Quản lý Trung tâm'}
-              {activeTab === 'projects' && '📋 Quản lý Dự án'}
-              {activeTab === 'freshers' && '👥 Quản lý Fresher'}
-            </h2>
+            <h1 className="page-title">
+              {activeTab === 'dashboard' && 'Dashboard - Tổng quan hệ thống'}
+              {activeTab === 'centers' && 'Quản lý Trung tâm'}
+              {activeTab === 'projects' && 'Quản lý Dự án'}
+              {activeTab === 'freshers' && 'Quản lý Fresher'}
+            </h1>
             <p className="page-description">
               {activeTab === 'dashboard' && 'Thống kê và phân tích dữ liệu hệ thống quản lý'}
-              {activeTab === 'centers' && 'Quản lý thông tin trung tâm đào tạo'}
-              {activeTab === 'projects' && 'Quản lý thông tin dự án'}
-              {activeTab === 'freshers' && 'Quản lý thông tin fresher'}
+              {activeTab === 'centers' && 'Quản lý thông tin các trung tâm đào tạo'}
+              {activeTab === 'projects' && 'Quản lý các dự án đang thực hiện'}
+              {activeTab === 'freshers' && 'Quản lý thông tin fresher tại các trung tâm'}
             </p>
           </div>
 
-          {/* Controls - chỉ hiển thị khi không phải dashboard */}
-          {activeTab !== 'dashboard' && (
-            <div className="controls">
-              <div className="search-filter">
-                <input
-                  type="text"
-                  placeholder={
-                    activeTab === 'centers' ? "Tìm kiếm trung tâm..." : 
-                    activeTab === 'projects' ? "Tìm kiếm dự án..." : 
-                    "Tìm kiếm fresher..."
-                  }
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="search-input"
-                />
-                {activeTab === 'centers' ? (
-                  <select
-                    value={filterField}
-                    onChange={(e) => setFilterField(e.target.value)}
-                    className="filter-select"
-                  >
-                    <option value="all">Tất cả lĩnh vực</option>
-                    {uniqueFields.map(field => (
-                      <option key={field} value={field}>{field}</option>
-                    ))}
-                  </select>
-                ) : activeTab === 'projects' ? (
-                  <select
-                    value={filterStatus}
-                    onChange={(e) => setFilterStatus(e.target.value)}
-                    className="filter-select"
-                  >
-                    <option value="all">Tất cả trạng thái</option>
-                    {uniqueStatuses.map(status => (
-                      <option key={status} value={status}>{status}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <select
-                    value={filterGender}
-                    onChange={(e) => setFilterGender(e.target.value)}
-                    className="filter-select"
-                  >
-                    <option value="all">Tất cả giới tính</option>
-                    {uniqueGenders.map(gender => (
-                      <option key={gender} value={gender}>{gender}</option>
-                    ))}
-                  </select>
+          {activeTab === 'dashboard' ? (
+            <Dashboard centers={centers} projects={projects} freshers={freshers} />
+          ) : (
+            <>
+              {/* Controls */}
+              <div className="controls">
+                <div className="search-filter">
+                  <input
+                    type="text"
+                    placeholder={`Tìm kiếm ${activeTab === 'centers' ? 'trung tâm' : activeTab === 'projects' ? 'dự án' : 'fresher'}...`}
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="search-input"
+                  />
+                  {filterOptions.length > 0 && (
+                    <select
+                      value={filterValue}
+                      onChange={(e) => setFilterValue(e.target.value)}
+                      className="filter-select"
+                    >
+                      <option value="">Tất cả</option>
+                      {filterOptions.map(option => (
+                        <option key={option} value={option}>{option}</option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+                
+                <button
+                  onClick={() => setShowForm(true)}
+                  className="add-btn"
+                >
+                  Thêm {activeTab === 'centers' ? 'Trung tâm' : activeTab === 'projects' ? 'Dự án' : 'Fresher'}
+                </button>
+              </div>
+
+              {/* Stats */}
+              <div className="stats">
+                <div className="stat-item">
+                  <span className="stat-label">Tổng số:</span>
+                  <span className="stat-value">{filteredData.length}</span>
+                </div>
+                {searchTerm && (
+                  <div className="stat-item">
+                    <span className="stat-label">Kết quả tìm kiếm:</span>
+                    <span className="stat-value">{filteredData.length}</span>
+                  </div>
+                )}
+                {filterValue && (
+                  <div className="stat-item">
+                    <span className="stat-label">Đã lọc theo:</span>
+                    <span className="stat-value">{filterValue}</span>
+                  </div>
                 )}
               </div>
+
+              {/* Pages */}
+              {activeTab === 'centers' && (
+                <CentersPage
+                  centers={centers}
+                  filteredCenters={filteredData}
+                  onEdit={(center) => handleEdit(center, 'center')}
+                  onDelete={deleteCenter}
+                  showForm={showForm}
+                  editingItem={editingItem}
+                  onCancel={handleCancel}
+                  addCenter={addCenter}
+                  updateCenter={updateCenter}
+                />
+              )}
               
-              <button
-                onClick={() => setShowForm(true)}
-                className="add-btn"
-              >
-                + {
-                  activeTab === 'centers' ? 'Thêm trung tâm mới' : 
-                  activeTab === 'projects' ? 'Thêm dự án mới' : 
-                  'Thêm fresher mới'
-                }
-              </button>
-            </div>
-          )}
-
-          <div className="content-container">
-            {activeTab === 'dashboard' ? (
-              <Dashboard
-                centers={centers}
-                projects={projects}
-                freshers={freshers}
-              />
-            ) : activeTab === 'centers' ? (
-              <CentersPage
-                centers={centers}
-                filteredCenters={filteredCenters}
-                onEdit={startEdit}
-                onDelete={deleteCenter}
-                showForm={showForm}
-                editingItem={editingItem}
-                onCancel={cancelEdit}
-                addCenter={addCenter}
-                updateCenter={updateCenter}
-              />
-            ) : activeTab === 'projects' ? (
-              <ProjectsPage
-                projects={projects}
-                filteredProjects={filteredProjects}
-                centers={centers}
-                onEdit={startEdit}
-                onDelete={deleteProject}
-                showForm={showForm}
-                editingItem={editingItem}
-                onCancel={cancelEdit}
-                addProject={addProject}
-                updateProject={updateProject}
-                getCenterName={getCenterName}
-              />
-            ) : (
-              <FreshersPage
-                freshers={freshers}
-                filteredFreshers={filteredFreshers}
-                centers={centers}
-                onEdit={startEdit}
-                onDelete={deleteFresher}
-                showForm={showForm}
-                editingItem={editingItem}
-                onCancel={cancelEdit}
-                addFresher={addFresher}
-                updateFresher={updateFresher}
-                getCenterName={getCenterName}
-                formatDate={formatDate}
-              />
-            )}
-          </div>
-
-          {/* Stats - chỉ hiển thị khi không phải dashboard */}
-          {activeTab !== 'dashboard' && (
-            <div className="stats">
-              <div className="stat-item">
-                <span className="stat-label">Tổng trung tâm:</span>
-                <span className="stat-value">{centers.length}</span>
-              </div>
-              <div className="stat-item">
-                <span className="stat-label">Tổng dự án:</span>
-                <span className="stat-value">{projects.length}</span>
-              </div>
-              <div className="stat-item">
-                <span className="stat-label">Tổng fresher:</span>
-                <span className="stat-value">{freshers.length}</span>
-              </div>
-              <div className="stat-item">
-                <span className="stat-label">Lĩnh vực:</span>
-                <span className="stat-value">{uniqueFields.length}</span>
-              </div>
-            </div>
+              {activeTab === 'projects' && (
+                <ProjectsPage
+                  projects={projects}
+                  filteredProjects={filteredData}
+                  centers={centers}
+                  onEdit={(project) => handleEdit(project, 'project')}
+                  onDelete={deleteProject}
+                  showForm={showForm}
+                  editingItem={editingItem}
+                  onCancel={handleCancel}
+                  addProject={addProject}
+                  updateProject={updateProject}
+                  getCenterName={getCenterName}
+                />
+              )}
+              
+              {activeTab === 'freshers' && (
+                <FreshersPage
+                  freshers={freshers}
+                  filteredFreshers={filteredData}
+                  centers={centers}
+                  onEdit={(fresher) => handleEdit(fresher, 'fresher')}
+                  onDelete={deleteFresher}
+                  showForm={showForm}
+                  editingItem={editingItem}
+                  onCancel={handleCancel}
+                  addFresher={addFresher}
+                  updateFresher={updateFresher}
+                  getCenterName={getCenterName}
+                  formatDate={formatDate}
+                />
+              )}
+            </>
           )}
         </div>
       </div>
-
+      
       <Footer />
     </div>
   )
