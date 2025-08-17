@@ -5,20 +5,20 @@ const { authenticateToken, requireAdminOrManager } = require('../middleware/auth
 
 const router = express.Router();
 
-// Validation rules
+// Validation rules - chỉ validate bắt buộc
 const centerValidation = [
   body('name')
     .trim()
-    .isLength({ min: 2, max: 255 })
-    .withMessage('Center name must be between 2 and 255 characters'),
+    .notEmpty()
+    .withMessage('Center name is required'),
   body('field')
     .trim()
-    .isLength({ min: 2, max: 255 })
-    .withMessage('Field must be between 2 and 255 characters'),
+    .notEmpty()
+    .withMessage('Field is required'),
   body('address')
     .trim()
-    .isLength({ min: 5, max: 1000 })
-    .withMessage('Address must be between 5 and 1000 characters')
+    .notEmpty()
+    .withMessage('Address is required')
 ];
 
 // @route   GET /api/centers

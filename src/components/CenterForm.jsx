@@ -24,8 +24,6 @@ const CenterForm = ({ center, onSubmit, onCancel }) => {
 
     if (!formData.name.trim()) {
       newErrors.name = 'Tên trung tâm là bắt buộc';
-    } else if (formData.name.trim().length < 2) {
-      newErrors.name = 'Tên trung tâm phải có ít nhất 2 ký tự';
     }
 
     if (!formData.field.trim()) {

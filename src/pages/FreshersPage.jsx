@@ -82,6 +82,7 @@ const FreshersPage = () => {
     try {
       await staffService.updateStaff(id, staffData);
       setEditingStaff(null);
+      setShowForm(false); // Đóng modal sau khi cập nhật thành công
       loadStaff();
     } catch (error) {
       console.error('Failed to update staff:', error);

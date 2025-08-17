@@ -82,6 +82,7 @@ const ProjectsPage = () => {
     try {
       await projectService.updateProject(id, projectData);
       setEditingProject(null);
+      setShowForm(false); // Đóng modal sau khi cập nhật thành công
       loadProjects();
     } catch (error) {
       console.error('Failed to update project:', error);

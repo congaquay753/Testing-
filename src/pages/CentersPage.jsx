@@ -68,6 +68,7 @@ const CentersPage = () => {
     try {
       await centerService.updateCenter(id, centerData);
       setEditingCenter(null);
+      setShowForm(false); // Đóng modal sau khi cập nhật thành công
       loadCenters();
     } catch (error) {
       console.error('Failed to update center:', error);
