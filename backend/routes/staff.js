@@ -7,10 +7,14 @@ const router = express.Router();
 
 // Validation rules
 const staffValidation = [
-  body('user_id')
+  body('name')
+    .trim()
+    .notEmpty()
+    .withMessage('Name is required'),
+  body('birth_date')
     .optional()
-    .isInt({ min: 1 })
-    .withMessage('User ID must be a positive integer'),
+    .isISO8601()
+    .withMessage('Birth date must be a valid date'),
   body('gender')
     .isIn(['male', 'female', 'other'])
     .withMessage('Gender must be male, female, or other'),
@@ -49,7 +53,7 @@ router.get('/', authenticateToken, async (req, res) => {
     } = req.query;
 
     const offset = (page - 1) * limit;
-    const validSortFields = ['id', 'gender', 'center_id', 'created_at', 'updated_at'];
+    const validSortFields = ['id', 'name', 'gender', 'center_id', 'created_at', 'updated_at'];
     const validSortOrders = ['ASC', 'DESC'];
 
     // Validate sort parameters
@@ -65,9 +69,9 @@ router.get('/', authenticateToken, async (req, res) => {
     let params = [];
 
     if (search) {
-      whereClause += ' AND (s.phone LIKE ? OR s.address LIKE ? OR s.description LIKE ? OR u.name LIKE ?)';
+      whereClause += ' AND (s.name LIKE ? OR s.phone LIKE ? OR s.address LIKE ? OR s.description LIKE ? OR u.name LIKE ?)';
       const searchTerm = `%${search}%`;
-      params.push(searchTerm, searchTerm, searchTerm, searchTerm);
+      params.push(searchTerm, searchTerm, searchTerm, searchTerm, searchTerm);
     }
 
     if (center_id) {
@@ -94,6 +98,8 @@ router.get('/', authenticateToken, async (req, res) => {
       `SELECT 
         s.id,
         s.user_id,
+        s.name,
+        s.birth_date,
         s.gender,
         s.phone,
         s.address,
@@ -105,13 +111,16 @@ router.get('/', authenticateToken, async (req, res) => {
         u.status as user_status,
         c.name as center_name,
         c.field as center_field,
-        COUNT(pm.id) as project_count
+        COALESCE(pm_count.project_count, 0) as project_count
        FROM staff s
        LEFT JOIN users u ON s.user_id = u.id
        LEFT JOIN centers c ON s.center_id = c.id
-       LEFT JOIN project_members pm ON s.id = pm.staff_id
+       LEFT JOIN (
+         SELECT staff_id, COUNT(*) as project_count
+         FROM project_members
+         GROUP BY staff_id
+       ) pm_count ON s.id = pm_count.staff_id
        ${whereClause}
-       GROUP BY s.id
        ORDER BY s.${sortBy} ${sortOrder}
        LIMIT ? OFFSET ?`,
       [...params, parseInt(limit), offset]
@@ -239,35 +248,7 @@ router.post('/', [authenticateToken, requireAdminOrManager, ...staffValidation],
       });
     }
 
-    const { user_id, gender, phone, address, description, center_id } = req.body;
-
-    // Check if user exists (if user_id is provided)
-    if (user_id) {
-      const [users] = await pool.execute(
-        'SELECT id FROM users WHERE id = ?',
-        [user_id]
-      );
-
-      if (users.length === 0) {
-        return res.status(400).json({
-          status: 'error',
-          message: 'User not found'
-        });
-      }
-
-      // Check if user already has staff record
-      const [existingStaff] = await pool.execute(
-        'SELECT id FROM staff WHERE user_id = ?',
-        [user_id]
-      );
-
-      if (existingStaff.length > 0) {
-        return res.status(400).json({
-          status: 'error',
-          message: 'User already has a staff record'
-        });
-      }
-    }
+    const { name, birth_date, gender, phone, address, description, center_id } = req.body;
 
     // Check if center exists (if center_id is provided)
     if (center_id) {
@@ -299,8 +280,8 @@ router.post('/', [authenticateToken, requireAdminOrManager, ...staffValidation],
 
     // Insert new staff member
     const [result] = await pool.execute(
-      'INSERT INTO staff (user_id, gender, phone, address, description, center_id) VALUES (?, ?, ?, ?, ?, ?)',
-      [user_id || null, gender, phone, address, description || null, center_id || null]
+      'INSERT INTO staff (name, birth_date, gender, phone, address, description, center_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [name, birth_date || null, gender, phone, address, description || null, center_id || null]
     );
 
     const staffId = result.insertId;
@@ -347,7 +328,7 @@ router.put('/:id', [authenticateToken, requireAdminOrManager, ...staffValidation
     }
 
     const { id } = req.params;
-    const { user_id, gender, phone, address, description, center_id } = req.body;
+    const { name, birth_date, gender, phone, address, description, center_id } = req.body;
 
     // Check if staff exists
     const [existingStaff] = await pool.execute(
@@ -420,8 +401,8 @@ router.put('/:id', [authenticateToken, requireAdminOrManager, ...staffValidation
 
     // Update staff member
     await pool.execute(
-      'UPDATE staff SET user_id = ?, gender = ?, phone = ?, address = ?, description = ?, center_id = ? WHERE id = ?',
-      [user_id || null, gender, phone, address, description || null, center_id || null, id]
+      'UPDATE staff SET name = ?, birth_date = ?, gender = ?, phone = ?, address = ?, description = ?, center_id = ? WHERE id = ?',
+      [name, birth_date || null, gender, phone, address, description || null, center_id || null, id]
     );
 
     // Get the updated staff member

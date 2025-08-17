@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS projects (
 CREATE TABLE IF NOT EXISTS staff (
   id INT PRIMARY KEY AUTO_INCREMENT,
   user_id INT,
+  name VARCHAR(255) NOT NULL,
+  birth_date DATE,
   gender ENUM('male', 'female', 'other') NOT NULL,
   phone VARCHAR(20) NOT NULL,
   address TEXT NOT NULL,
@@ -108,17 +110,17 @@ INSERT IGNORE INTO projects (name, description, center_id, project_status) VALUE
 ('Dự án Startup Công nghệ', 'Hỗ trợ khởi nghiệp công nghệ', 1, 'cancelled');
 
 -- Thêm staff mẫu
-INSERT IGNORE INTO staff (user_id, gender, phone, address, description, center_id) VALUES
-(1, 'male', '0901234567', '123 Đường ABC, Quận 1, TP.HCM', 'Quản lý trung tâm CNTT', 1),
-(NULL, 'female', '0901234568', '456 Đường XYZ, Quận 3, TP.HCM', 'Nhân viên đào tạo', 2),
-(NULL, 'male', '0901234569', '789 Đường DEF, Quận 5, TP.HCM', 'Nghiên cứu viên', 3),
-(NULL, 'female', '0901234570', '321 Đường GHI, Quận 7, TP.HCM', 'Tư vấn du học', 4),
-(NULL, 'male', '0901234571', '654 Đường JKL, Quận 10, TP.HCM', 'Bác sĩ nghiên cứu', 5),
-(NULL, 'female', '0901234572', '123 Đường ABC, Quận 1, TP.HCM', 'Lập trình viên', 1),
-(NULL, 'male', '0901234573', '456 Đường XYZ, Quận 3, TP.HCM', 'Giảng viên kinh doanh', 2),
-(NULL, 'female', '0901234574', '789 Đường DEF, Quận 5, TP.HCM', 'Nhà khoa học', 3),
-(NULL, 'male', '0901234575', '321 Đường GHI, Quận 7, TP.HCM', 'Chuyên gia giáo dục', 4),
-(NULL, 'female', '0901234576', '654 Đường JKL, Quận 10, TP.HCM', 'Y tá nghiên cứu', 5);
+INSERT IGNORE INTO staff (user_id, name, birth_date, gender, phone, address, description, center_id) VALUES
+(1, 'Nguyễn Văn A', '1990-01-01', 'male', '0901234567', '123 Đường ABC, Quận 1, TP.HCM', 'Quản lý trung tâm CNTT', 1),
+(NULL, 'Trần Thị B', '1995-02-15', 'female', '0901234568', '456 Đường XYZ, Quận 3, TP.HCM', 'Nhân viên đào tạo', 2),
+(NULL, 'Lê Văn C', '1992-03-20', 'male', '0901234569', '789 Đường DEF, Quận 5, TP.HCM', 'Nghiên cứu viên', 3),
+(NULL, 'Phạm Thị D', '1998-04-25', 'female', '0901234570', '321 Đường GHI, Quận 7, TP.HCM', 'Tư vấn du học', 4),
+(NULL, 'Hoàng Văn E', '1991-05-30', 'male', '0901234571', '654 Đường JKL, Quận 10, TP.HCM', 'Bác sĩ nghiên cứu', 5),
+(NULL, 'Nguyễn Thị F', '1993-06-05', 'female', '0901234572', '123 Đường ABC, Quận 1, TP.HCM', 'Lập trình viên', 1),
+(NULL, 'Trần Văn G', '1994-07-10', 'male', '0901234573', '456 Đường XYZ, Quận 3, TP.HCM', 'Giảng viên kinh doanh', 2),
+(NULL, 'Lê Thị H', '1996-08-15', 'female', '0901234574', '789 Đường DEF, Quận 5, TP.HCM', 'Nhà khoa học', 3),
+(NULL, 'Phạm Văn I', '1997-09-20', 'male', '0901234575', '321 Đường GHI, Quận 7, TP.HCM', 'Chuyên gia giáo dục', 4),
+(NULL, 'Hoàng Thị K', '1999-10-25', 'female', '0901234576', '654 Đường JKL, Quận 10, TP.HCM', 'Y tá nghiên cứu', 5);
 
 -- Thêm project members mẫu
 INSERT IGNORE INTO project_members (project_id, staff_id, start_time, end_time) VALUES

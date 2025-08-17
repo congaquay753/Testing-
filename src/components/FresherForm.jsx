@@ -33,8 +33,6 @@ const FresherForm = ({ fresher, centers, onSubmit, onCancel }) => {
 
     if (!formData.name.trim()) {
       newErrors.name = 'Tên nhân viên là bắt buộc';
-    } else if (formData.name.trim().length < 2) {
-      newErrors.name = 'Tên nhân viên phải có ít nhất 2 ký tự';
     }
 
     if (!formData.birth_date) {
