@@ -33,21 +33,6 @@ const Login = ({ onLogin }) => {
     }
   };
 
-  const handleDemoLogin = async () => {
-    setFormData({ username: 'admin', password: 'admin123' });
-    setLoading(true);
-    setError('');
-
-    try {
-      const result = await authService.login('admin', 'admin123');
-      onLogin(result);
-    } catch (error) {
-      setError(error.message || 'Đăng nhập thất bại. Vui lòng thử lại.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="login-container">
       <div className="login-card">
@@ -122,14 +107,6 @@ const Login = ({ onLogin }) => {
             <code>Username: admin</code><br />
             <code>Password: admin123</code>
           </div>
-          
-          <button
-            onClick={handleDemoLogin}
-            className="demo-login-btn"
-            disabled={loading}
-          >
-            Đăng nhập Demo
-          </button>
         </div>
       </div>
     </div>
