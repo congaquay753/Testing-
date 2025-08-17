@@ -1,79 +1,86 @@
-import React from 'react'
+import React from 'react';
+import projectService from '../services/projectService';
 
-function ProjectCard({ project, centerName, onEdit, onDelete }) {
+const ProjectCard = ({ project, center, onEdit, onDelete }) => {
+  const getStatusLabel = (status) => {
+    return projectService.getProjectStatusLabel(status);
+  };
+
   const getStatusColor = (status) => {
-    switch (status) {
-      case 'Chưa bắt đầu': return '#6c757d'
-      case 'Đang thực hiện': return '#007bff'
-      case 'Hoàn thành': return '#28a745'
-      case 'Tạm dừng': return '#ffc107'
-      case 'Hủy bỏ': return '#dc3545'
-      default: return '#6c757d'
-    }
-  }
+    const colorMap = {
+      'planning': '#3498db',
+      'in_progress': '#f39c12',
+      'completed': '#27ae60',
+      'on_hold': '#e74c3c',
+      'cancelled': '#95a5a6'
+    };
+    return colorMap[status] || '#95a5a6';
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('vi-VN');
+  };
 
   return (
     <div className="project-card">
-      <div className="card-header">
+      <div className="project-header">
         <h3 className="project-name">{project.name}</h3>
-        <div className="card-actions">
-          <button
-            onClick={() => onEdit(project)}
-            className="action-btn edit-btn"
-            title="Chỉnh sửa"
-          >
-            ✏️
-          </button>
-          <button
-            onClick={() => onDelete(project.id)}
-            className="action-btn delete-btn"
-            title="Xóa"
-          >
-            🗑️
-          </button>
+        <div className="project-status" style={{ backgroundColor: getStatusColor(project.project_status) }}>
+          {getStatusLabel(project.project_status)}
         </div>
       </div>
 
-      <div className="card-content">
-        <div className="info-item">
-          <span className="label">📝 Mô tả:</span>
-          <span className="value">{project.description}</span>
-        </div>
-        
-        <div className="info-item">
-          <span className="label">🏢 Trung tâm:</span>
-          <span className="value">{centerName}</span>
-        </div>
+      <div className="project-content">
+        <p className="project-description">
+          {project.description || 'Không có mô tả'}
+        </p>
 
-        <div className="info-item">
-          <span className="label">📊 Trạng thái:</span>
-          <span 
-            className="status-badge"
-            style={{ backgroundColor: getStatusColor(project.status) }}
-          >
-            {project.status}
-          </span>
-        </div>
-
-        <div className="info-item">
-          <span className="label">🆔 ID:</span>
-          <span className="value">{project.id}</span>
-        </div>
-
-        <div className="info-item">
-          <span className="label">📅 Tạo lúc:</span>
-          <span className="value">{project.createdAt}</span>
-        </div>
-
-        {project.updatedAt && (
-          <div className="info-item">
-            <span className="label">🔄 Cập nhật:</span>
-            <span className="value">{project.updatedAt}</span>
+        <div className="project-details">
+          <div className="detail-item">
+            <span className="detail-label">Trung tâm:</span>
+            <span className="detail-value">
+              {center ? center.label : 'Không xác định'}
+            </span>
           </div>
-        )}
+
+          <div className="detail-item">
+            <span className="detail-label">Ngày tạo:</span>
+            <span className="detail-value">
+              {formatDate(project.created_at)}
+            </span>
+          </div>
+
+          {project.updated_at && project.updated_at !== project.created_at && (
+            <div className="detail-item">
+              <span className="detail-label">Cập nhật:</span>
+              <span className="detail-value">
+                {formatDate(project.updated_at)}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="project-actions">
+        <button 
+          onClick={() => onEdit(project)} 
+          className="btn btn-edit"
+          title="Chỉnh sửa dự án"
+        >
+          ✏️ Chỉnh sửa
+        </button>
+        <button 
+          onClick={() => onDelete(project.id)} 
+          className="btn btn-delete"
+          title="Xóa dự án"
+        >
+          🗑️ Xóa
+        </button>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default ProjectCard 
+export default ProjectCard; 

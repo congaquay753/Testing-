@@ -1,150 +1,253 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react';
+import staffService from '../services/staffService';
 
-function FresherForm({ fresher, centers, onSubmit, onCancel }) {
+const FresherForm = ({ fresher, centers, onSubmit, onCancel }) => {
   const [formData, setFormData] = useState({
-    name: fresher?.name || '',
-    birthDate: fresher?.birthDate || '',
-    gender: fresher?.gender || 'Nam',
-    phone: fresher?.phone || '',
-    address: fresher?.address || '',
-    description: fresher?.description || '',
-    centerId: fresher?.centerId || ''
-  })
+    name: '',
+    birth_date: '',
+    gender: '',
+    phone: '',
+    address: '',
+    description: '',
+    center_id: ''
+  });
+  const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    if (!formData.name.trim() || !formData.phone.trim() || !formData.centerId) {
-      alert('Vui lòng điền đầy đủ thông tin bắt buộc!')
-      return
-    }
-    
+  useEffect(() => {
     if (fresher) {
-      onSubmit(fresher.id, formData)
-    } else {
-      onSubmit(formData)
+      setFormData({
+        name: fresher.name || '',
+        birth_date: fresher.birth_date ? fresher.birth_date.split('T')[0] : '',
+        gender: fresher.gender || '',
+        phone: fresher.phone || '',
+        address: fresher.address || '',
+        description: fresher.description || '',
+        center_id: fresher.center_id || ''
+      });
     }
-  }
+  }, [fresher]);
+
+  const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.name.trim()) {
+      newErrors.name = 'Tên nhân viên là bắt buộc';
+    } else if (formData.name.trim().length < 2) {
+      newErrors.name = 'Tên nhân viên phải có ít nhất 2 ký tự';
+    }
+
+    if (!formData.birth_date) {
+      newErrors.birth_date = 'Ngày sinh là bắt buộc';
+    } else {
+      const birthDate = new Date(formData.birth_date);
+      const today = new Date();
+      const age = today.getFullYear() - birthDate.getFullYear();
+      if (age < 16 || age > 100) {
+        newErrors.birth_date = 'Tuổi phải từ 16 đến 100';
+      }
+    }
+
+    if (!formData.gender) {
+      newErrors.gender = 'Giới tính là bắt buộc';
+    }
+
+    if (!formData.phone.trim()) {
+      newErrors.phone = 'Số điện thoại là bắt buộc';
+    } else if (!/^[0-9]{10,11}$/.test(formData.phone.replace(/\s/g, ''))) {
+      newErrors.phone = 'Số điện thoại không hợp lệ (10-11 số)';
+    }
+
+    if (!formData.address.trim()) {
+      newErrors.address = 'Địa chỉ là bắt buộc';
+    }
+
+    if (!formData.center_id) {
+      newErrors.center_id = 'Vui lòng chọn trung tâm';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    })
-  }
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+
+    // Clear error when user starts typing
+    if (errors[name]) {
+      setErrors(prev => ({
+        ...prev,
+        [name]: ''
+      }));
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!validateForm()) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      if (fresher) {
+        await onSubmit(fresher.id, formData);
+      } else {
+        await onSubmit(formData);
+      }
+    } catch (error) {
+      console.error('Form submission error:', error);
+      // Error handling is done by the parent component
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const genderOptions = staffService.getGenderOptions();
 
   return (
-    <div className="form-overlay">
-      <div className="form-container">
-        <h2>{fresher ? 'Chỉnh sửa fresher' : 'Thêm fresher mới'}</h2>
-        
-        <form onSubmit={handleSubmit} className="fresher-form">
-          <div className="form-group">
-            <label htmlFor="name">Tên fresher *</label>
-            <input
-              type="text"
-              id="name"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              placeholder="Nhập tên fresher..."
-              required
-            />
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label htmlFor="birthDate">Ngày sinh</label>
-              <input
-                type="date"
-                id="birthDate"
-                name="birthDate"
-                value={formData.birthDate}
-                onChange={handleChange}
-              />
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="gender">Giới tính</label>
-              <select
-                id="gender"
-                name="gender"
-                value={formData.gender}
-                onChange={handleChange}
-              >
-                <option value="Nam">Nam</option>
-                <option value="Nữ">Nữ</option>
-                <option value="Khác">Khác</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="phone">Số điện thoại *</label>
-            <input
-              type="tel"
-              id="phone"
-              name="phone"
-              value={formData.phone}
-              onChange={handleChange}
-              placeholder="Nhập số điện thoại..."
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="address">Địa chỉ</label>
-            <textarea
-              id="address"
-              name="address"
-              value={formData.address}
-              onChange={handleChange}
-              placeholder="Nhập địa chỉ..."
-              rows="2"
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="description">Mô tả</label>
-            <textarea
-              id="description"
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              placeholder="Nhập mô tả về fresher..."
-              rows="3"
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="centerId">Trung tâm *</label>
-            <select
-              id="centerId"
-              name="centerId"
-              value={formData.centerId}
-              onChange={handleChange}
-              required
-            >
-              <option value="">Chọn trung tâm</option>
-              {centers.map(center => (
-                <option key={center.id} value={center.id}>
-                  {center.name} - {center.field}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-actions">
-            <button type="button" onClick={onCancel} className="cancel-btn">
-              Hủy
-            </button>
-            <button type="submit" className="submit-btn">
-              {fresher ? 'Cập nhật' : 'Thêm mới'}
-            </button>
-          </div>
-        </form>
+    <form onSubmit={handleSubmit} className="fresher-form">
+      <div className="form-group">
+        <label htmlFor="name">Tên nhân viên *</label>
+        <input
+          type="text"
+          id="name"
+          name="name"
+          value={formData.name}
+          onChange={handleChange}
+          className={`form-input ${errors.name ? 'error' : ''}`}
+          placeholder="Nhập tên nhân viên"
+          disabled={loading}
+        />
+        {errors.name && <span className="error-message">{errors.name}</span>}
       </div>
-    </div>
-  )
-}
 
-export default FresherForm 
+      <div className="form-group">
+        <label htmlFor="birth_date">Ngày sinh *</label>
+        <input
+          type="date"
+          id="birth_date"
+          name="birth_date"
+          value={formData.birth_date}
+          onChange={handleChange}
+          className={`form-input ${errors.birth_date ? 'error' : ''}`}
+          disabled={loading}
+        />
+        {errors.birth_date && <span className="error-message">{errors.birth_date}</span>}
+      </div>
+
+      <div className="form-group">
+        <label htmlFor="gender">Giới tính *</label>
+        <select
+          id="gender"
+          name="gender"
+          value={formData.gender}
+          onChange={handleChange}
+          className={`form-select ${errors.gender ? 'error' : ''}`}
+          disabled={loading}
+        >
+          <option value="">Chọn giới tính</option>
+          {genderOptions.map(option => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        {errors.gender && <span className="error-message">{errors.gender}</span>}
+      </div>
+
+      <div className="form-group">
+        <label htmlFor="phone">Số điện thoại *</label>
+        <input
+          type="tel"
+          id="phone"
+          name="phone"
+          value={formData.phone}
+          onChange={handleChange}
+          className={`form-input ${errors.phone ? 'error' : ''}`}
+          placeholder="Nhập số điện thoại (10-11 số)"
+          disabled={loading}
+        />
+        {errors.phone && <span className="error-message">{errors.phone}</span>}
+      </div>
+
+      <div className="form-group">
+        <label htmlFor="address">Địa chỉ *</label>
+        <textarea
+          id="address"
+          name="address"
+          value={formData.address}
+          onChange={handleChange}
+          className={`form-textarea ${errors.address ? 'error' : ''}`}
+          placeholder="Nhập địa chỉ nhân viên"
+          rows="3"
+          disabled={loading}
+        />
+        {errors.address && <span className="error-message">{errors.address}</span>}
+      </div>
+
+      <div className="form-group">
+        <label htmlFor="description">Mô tả</label>
+        <textarea
+          id="description"
+          name="description"
+          value={formData.description}
+          onChange={handleChange}
+          className="form-textarea"
+          placeholder="Nhập mô tả nhân viên (không bắt buộc)"
+          rows="3"
+          disabled={loading}
+        />
+      </div>
+
+      <div className="form-group">
+        <label htmlFor="center_id">Trung tâm *</label>
+        <select
+          id="center_id"
+          name="center_id"
+          value={formData.center_id}
+          onChange={handleChange}
+          className={`form-select ${errors.center_id ? 'error' : ''}`}
+          disabled={loading}
+        >
+          <option value="">Chọn trung tâm</option>
+          {centers.map(center => (
+            <option key={center.value} value={center.value}>
+              {center.label} - {center.field}
+            </option>
+          ))}
+        </select>
+        {errors.center_id && <span className="error-message">{errors.center_id}</span>}
+      </div>
+
+      <div className="form-actions">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="btn btn-secondary"
+          disabled={loading}
+        >
+          Hủy
+        </button>
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={loading}
+        >
+          {loading ? (
+            <span className="loading-spinner"></span>
+          ) : (
+            fresher ? 'Cập nhật' : 'Thêm mới'
+          )}
+        </button>
+      </div>
+    </form>
+  );
+};
+
+export default FresherForm; 

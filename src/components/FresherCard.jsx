@@ -1,88 +1,124 @@
-import React from 'react'
+import React from 'react';
+import staffService from '../services/staffService';
 
-function FresherCard({ fresher, centerName, onEdit, onDelete, formatDate }) {
+const FresherCard = ({ fresher, center, onEdit, onDelete }) => {
+  const getGenderLabel = (gender) => {
+    return staffService.getGenderLabel(gender);
+  };
+
   const getGenderIcon = (gender) => {
-    switch (gender) {
-      case 'Nam': return '👨'
-      case 'Nữ': return '👩'
-      default: return '👤'
-    }
-  }
+    const iconMap = {
+      'male': '👨',
+      'female': '👩',
+      'other': '👤'
+    };
+    return iconMap[gender] || '👤';
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('vi-VN');
+  };
+
+  const formatPhone = (phone) => {
+    if (!phone) return 'N/A';
+    // Format phone number for display
+    return phone.replace(/(\d{4})(\d{3})(\d{3})/, '$1 $2 $3');
+  };
 
   return (
     <div className="fresher-card">
-      <div className="card-header">
-        <h3 className="fresher-name">{fresher.name}</h3>
-        <div className="card-actions">
-          <button
-            onClick={() => onEdit(fresher)}
-            className="action-btn edit-btn"
-            title="Chỉnh sửa"
-          >
-            ✏️
-          </button>
-          <button
-            onClick={() => onDelete(fresher.id)}
-            className="action-btn delete-btn"
-            title="Xóa"
-          >
-            🗑️
-          </button>
+      <div className="fresher-header">
+        <div className="fresher-avatar">
+          {getGenderIcon(fresher.gender)}
+        </div>
+        <div className="fresher-info">
+          <h3 className="fresher-name">{fresher.name}</h3>
+          <span className="fresher-gender">{getGenderLabel(fresher.gender)}</span>
         </div>
       </div>
 
-      <div className="card-content">
-        <div className="info-item">
-          <span className="label">{getGenderIcon(fresher.gender)} Giới tính:</span>
-          <span className="value">{fresher.gender}</span>
-        </div>
-        
-        <div className="info-item">
-          <span className="label">📅 Ngày sinh:</span>
-          <span className="value">{formatDate(fresher.birthDate)}</span>
-        </div>
-
-        <div className="info-item">
-          <span className="label">📞 SĐT:</span>
-          <span className="value">{fresher.phone}</span>
-        </div>
-        
-        <div className="info-item">
-          <span className="label">📍 Địa chỉ:</span>
-          <span className="value">{fresher.address || 'Chưa cập nhật'}</span>
-        </div>
-
-        {fresher.description && (
-          <div className="info-item">
-            <span className="label">📝 Mô tả:</span>
-            <span className="value">{fresher.description}</span>
+      <div className="fresher-content">
+        <div className="fresher-details">
+          <div className="detail-item">
+            <span className="detail-label">📅 Ngày sinh:</span>
+            <span className="detail-value">
+              {formatDate(fresher.birth_date)}
+            </span>
           </div>
-        )}
 
-        <div className="info-item">
-          <span className="label">🏢 Trung tâm:</span>
-          <span className="value">{centerName}</span>
-        </div>
-
-        <div className="info-item">
-          <span className="label">🆔 ID:</span>
-          <span className="value">{fresher.id}</span>
-        </div>
-
-        <div className="info-item">
-          <span className="label">📅 Tạo lúc:</span>
-          <span className="value">{fresher.createdAt}</span>
-        </div>
-
-        {fresher.updatedAt && (
-          <div className="info-item">
-            <span className="label">🔄 Cập nhật:</span>
-            <span className="value">{fresher.updatedAt}</span>
+          <div className="detail-item">
+            <span className="detail-label">📱 Số điện thoại:</span>
+            <span className="detail-value">
+              {formatPhone(fresher.phone)}
+            </span>
           </div>
-        )}
+
+          <div className="detail-item">
+            <span className="detail-label">🏢 Trung tâm:</span>
+            <span className="detail-value">
+              {center ? center.label : 'Không xác định'}
+            </span>
+          </div>
+
+          <div className="detail-item">
+            <span className="detail-label">📍 Địa chỉ:</span>
+            <span className="detail-value">
+              {fresher.address || 'Không có địa chỉ'}
+            </span>
+          </div>
+
+          {fresher.description && (
+            <div className="detail-item">
+              <span className="detail-label">📝 Mô tả:</span>
+              <span className="detail-value">
+                {fresher.description}
+              </span>
+            </div>
+          )}
+
+          <div className="detail-item">
+            <span className="detail-label">🆔 ID:</span>
+            <span className="detail-value">{fresher.id}</span>
+          </div>
+
+          <div className="detail-item">
+            <span className="detail-label">📅 Tạo lúc:</span>
+            <span className="detail-value">
+              {formatDate(fresher.created_at)}
+            </span>
+          </div>
+
+          {fresher.updated_at && fresher.updated_at !== fresher.created_at && (
+            <div className="detail-item">
+              <span className="detail-label">🔄 Cập nhật:</span>
+              <span className="detail-value">
+                {formatDate(fresher.updated_at)}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="fresher-actions">
+        <button 
+          onClick={() => onEdit(fresher)} 
+          className="btn btn-edit"
+          title="Chỉnh sửa nhân viên"
+        >
+          ✏️ Chỉnh sửa
+        </button>
+        <button 
+          onClick={() => onDelete(fresher.id)} 
+          className="btn btn-delete"
+          title="Xóa nhân viên"
+        >
+          🗑️ Xóa
+        </button>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default FresherCard 
+export default FresherCard; 

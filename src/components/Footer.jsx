@@ -1,74 +1,108 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react';
+import centerService from '../services/centerService';
+import projectService from '../services/projectService';
+import staffService from '../services/staffService';
 
-function Footer() {
-  const currentYear = new Date().getFullYear()
+const Footer = () => {
+  const [stats, setStats] = useState({
+    totalCenters: 0,
+    totalProjects: 0,
+    totalStaff: 0
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadFooterStats();
+  }, []);
+
+  const loadFooterStats = async () => {
+    try {
+      setLoading(true);
+      
+      // Load stats in parallel
+      const [centersResponse, projectsResponse, staffResponse] = await Promise.all([
+        centerService.getCenters({ limit: 1 }),
+        projectService.getProjects({ limit: 1 }),
+        staffService.getStaff({ limit: 1 })
+      ]);
+
+      setStats({
+        totalCenters: centersResponse.pagination.totalItems,
+        totalProjects: projectsResponse.pagination.totalItems,
+        totalStaff: staffResponse.pagination.totalItems
+      });
+    } catch (error) {
+      console.error('Failed to load footer stats:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="main-footer">
+    <footer className="footer">
       <div className="footer-content">
         <div className="footer-section">
-          <div className="footer-logo">
-            <span className="logo-icon">🏢</span>
-            <span className="logo-text">Management System</span>
+          <h4>📊 Thống kê hệ thống</h4>
+          <div className="footer-stats">
+            <div className="stat-item">
+              <span className="stat-icon">🏢</span>
+              <span className="stat-label">Trung tâm:</span>
+              <span className="stat-value">
+                {loading ? '...' : stats.totalCenters}
+              </span>
+            </div>
+            <div className="stat-item">
+              <span className="stat-icon">📋</span>
+              <span className="stat-label">Dự án:</span>
+              <span className="stat-value">
+                {loading ? '...' : stats.totalProjects}
+              </span>
+            </div>
+            <div className="stat-item">
+              <span className="stat-icon">👥</span>
+              <span className="stat-label">Nhân viên:</span>
+              <span className="stat-value">
+                {loading ? '...' : stats.totalStaff}
+              </span>
+            </div>
           </div>
-          <p className="footer-description">
-            Hệ thống quản lý trung tâm đào tạo, dự án và fresher chuyên nghiệp
-          </p>
         </div>
 
         <div className="footer-section">
-          <h4>Liên kết nhanh</h4>
+          <h4>🔗 Liên kết nhanh</h4>
           <ul className="footer-links">
             <li><a href="#dashboard">Dashboard</a></li>
-            <li><a href="#centers">Trung tâm</a></li>
-            <li><a href="#projects">Dự án</a></li>
-            <li><a href="#freshers">Fresher</a></li>
+            <li><a href="#centers">Quản lý Trung tâm</a></li>
+            <li><a href="#projects">Quản lý Dự án</a></li>
+            <li><a href="#staff">Quản lý Nhân viên</a></li>
           </ul>
         </div>
 
         <div className="footer-section">
-          <h4>Hỗ trợ</h4>
-          <ul className="footer-links">
-            <li><a href="#help">Hướng dẫn sử dụng</a></li>
-            <li><a href="#faq">Câu hỏi thường gặp</a></li>
-            <li><a href="#contact">Liên hệ hỗ trợ</a></li>
-            <li><a href="#feedback">Góp ý</a></li>
-          </ul>
-        </div>
-
-        <div className="footer-section">
-          <h4>Thông tin hệ thống</h4>
-          <div className="system-info">
-            <div className="info-item">
-              <span className="info-label">Phiên bản:</span>
-              <span className="info-value">4.0.0</span>
-            </div>
-            <div className="info-item">
-              <span className="info-label">Cập nhật:</span>
-              <span className="info-value">{currentYear}</span>
-            </div>
-            <div className="info-item">
-              <span className="info-label">Trạng thái:</span>
-              <span className="info-value status-online">🟢 Hoạt động</span>
-            </div>
+          <h4>📞 Hỗ trợ</h4>
+          <div className="support-info">
+            <p>Email: support@mssystem.com</p>
+            <p>Hotline: 1900-xxxx</p>
+            <p>Giờ làm việc: 8:00 - 17:00</p>
           </div>
         </div>
       </div>
 
       <div className="footer-bottom">
-        <div className="footer-bottom-content">
-          <p className="copyright">
-            © {currentYear} Management System. Tất cả quyền được bảo lưu.
-          </p>
-          <div className="footer-bottom-links">
-            <a href="#privacy">Chính sách bảo mật</a>
-            <a href="#terms">Điều khoản sử dụng</a>
-            <a href="#sitemap">Sơ đồ trang</a>
-          </div>
+        <div className="footer-copyright">
+          <p>&copy; {currentYear} MS System - Hệ thống quản lý trung tâm, dự án và nhân viên</p>
+          <p>Phát triển bởi <strong>MS Team</strong> | Phiên bản 1.0.0</p>
+        </div>
+        
+        <div className="footer-status">
+          <span className="status-indicator online">🟢</span>
+          <span className="status-text">Hệ thống hoạt động bình thường</span>
         </div>
       </div>
     </footer>
-  )
-}
+  );
+};
 
-export default Footer 
+export default Footer; 

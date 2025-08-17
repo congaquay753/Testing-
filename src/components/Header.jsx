@@ -1,91 +1,72 @@
-import React, { useState } from 'react'
+import React, { useState } from 'react';
+import authService from '../services/authService';
 
-function Header({ onToggleSidebar, isSidebarOpen, user, onLogout }) {
-  const [showUserMenu, setShowUserMenu] = useState(false)
+const Header = ({ user, onLogout }) => {
+  const [showUserMenu, setShowUserMenu] = useState(false);
 
-  const handleLogout = () => {
-    setShowUserMenu(false)
-    onLogout()
-  }
+  const handleLogout = async () => {
+    try {
+      await authService.logout();
+      onLogout();
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Force logout even if API call fails
+      authService.clearAuth();
+      onLogout();
+    }
+  };
+
+  const toggleUserMenu = () => {
+    setShowUserMenu(!showUserMenu);
+  };
 
   return (
-    <header className="main-header">
+    <header className="header">
       <div className="header-left">
-        <button 
-          className="sidebar-toggle"
-          onClick={onToggleSidebar}
-          aria-label="Toggle sidebar"
-        >
-          <span className="hamburger-icon">
-            <span></span>
-            <span></span>
-            <span></span>
-          </span>
-        </button>
-        
         <div className="logo">
           <span className="logo-icon">🏢</span>
-          <span className="logo-text">MS System</span>
+          <h1>MS System</h1>
         </div>
       </div>
 
-      <div className="header-actions">
-        <button className="notification-btn" aria-label="Notifications">
-          <span className="notification-icon">🔔</span>
-          <span className="notification-badge">3</span>
-        </button>
-        
-        <div className="user-profile">
+      <div className="header-right">
+        <div className="user-menu">
           <button 
-            className="user-avatar"
-            onClick={() => setShowUserMenu(!showUserMenu)}
+            className="user-avatar" 
+            onClick={toggleUserMenu}
             aria-label="User menu"
           >
-            <span className="avatar-text">{user?.avatar || '👤'}</span>
+            {user?.avatar || '👤'}
           </button>
           
           {showUserMenu && (
             <div className="user-dropdown">
               <div className="user-info">
-                <div className="user-avatar-large">
-                  <span className="avatar-text-large">{user?.avatar || '👤'}</span>
-                </div>
-                <div className="user-details">
-                  <div className="user-name">{user?.name || 'User'}</div>
-                  <div className="user-role">{user?.role || 'user'}</div>
-                  <div className="user-username">@{user?.username || 'username'}</div>
-                </div>
+                <strong>{user?.name || user?.username || 'User'}</strong>
+                <span className="user-role">{user?.role || 'Staff'}</span>
               </div>
-              
               <div className="dropdown-divider"></div>
-              
-              <div className="dropdown-menu">
-                <button className="dropdown-item">
-                  <span className="item-icon">👤</span>
-                  <span>Hồ sơ cá nhân</span>
-                </button>
-                <button className="dropdown-item">
-                  <span className="item-icon">⚙️</span>
-                  <span>Cài đặt</span>
-                </button>
-                <button className="dropdown-item">
-                  <span className="item-icon">❓</span>
-                  <span>Trợ giúp</span>
-                </button>
-                
-                <div className="dropdown-divider"></div>
-                
-                <button className="dropdown-item logout-item" onClick={handleLogout}>
-                  <span className="item-icon">🚪</span>
-                  <span>Đăng xuất</span>
-                </button>
-              </div>
+              <button 
+                className="dropdown-item"
+                onClick={handleLogout}
+              >
+                <span className="dropdown-icon">🚪</span>
+                Đăng xuất
+              </button>
             </div>
           )}
         </div>
       </div>
-    </header>
-  )
-}
 
-export default Header 
+      {/* Overlay to close dropdown when clicking outside */}
+      {showUserMenu && (
+        <div 
+          className="dropdown-overlay" 
+          onClick={() => setShowUserMenu(false)}
+        />
+      )}
+    </header>
+  );
+};
+
+export default Header; 
