@@ -84,29 +84,30 @@ app.use((error, req, res, next) => {
 });
 
 // Initialize database and start server
-const startServer = async () => {
-  try {
-    // Test database connection
-    const isConnected = await testConnection();
+const startServer = () => {
+  // Test database connection
+  testConnection((isConnected) => {
     if (!isConnected) {
       console.error('❌ Cannot start server without database connection');
       process.exit(1);
     }
 
     // Initialize database tables
-    await initDatabase();
+    initDatabase((initSuccess) => {
+      if (!initSuccess) {
+        console.error('❌ Failed to initialize database');
+        process.exit(1);
+      }
 
-    // Start server
-    app.listen(PORT, () => {
-      console.log(`🚀 Server is running on port ${PORT}`);
-      console.log(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);
-      console.log(`🔗 Health check: http://localhost:${PORT}/health`);
-      console.log(`🌐 API Base URL: http://localhost:${PORT}/api`);
+      // Start server
+      app.listen(PORT, () => {
+        console.log(`🚀 Server is running on port ${PORT}`);
+        console.log(`📊 Environment: ${process.env.NODE_ENV || 'development'}`);
+        console.log(`🔗 Health check: http://localhost:${PORT}/health`);
+        console.log(`🌐 API Base URL: http://localhost:${PORT}/api`);
+      });
     });
-  } catch (error) {
-    console.error('❌ Failed to start server:', error.message);
-    process.exit(1);
-  }
+  });
 };
 
 // Handle graceful shutdown

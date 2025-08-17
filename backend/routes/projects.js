@@ -1,6 +1,6 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
-const { pool } = require('../config/database');
+const { query } = require('../config/database');
 const { authenticateToken, requireAdminOrManager } = require('../middleware/auth');
 
 const router = express.Router();
@@ -27,59 +27,58 @@ const projectValidation = [
 // @route   GET /api/projects
 // @desc    Get all projects with optional filtering and pagination
 // @access  Private
-router.get('/', authenticateToken, async (req, res) => {
-  try {
-    const { 
-      page = 1, 
-      limit = 10, 
-      search = '', 
-      center_id = '',
-      project_status = '',
-      sortBy = 'created_at',
-      sortOrder = 'DESC'
-    } = req.query;
+router.get('/', authenticateToken, (req, res) => {
+  const { 
+    page = 1, 
+    limit = 10, 
+    search = '', 
+    center_id = '',
+    project_status = '',
+    sortBy = 'created_at',
+    sortOrder = 'DESC'
+  } = req.query;
 
-    const offset = (page - 1) * limit;
-    const validSortFields = ['id', 'name', 'center_id', 'project_status', 'created_at', 'updated_at'];
-    const validSortOrders = ['ASC', 'DESC'];
+  const offset = (page - 1) * limit;
+  const validSortFields = ['id', 'name', 'center_id', 'project_status', 'created_at', 'updated_at'];
+  const validSortOrders = ['ASC', 'DESC'];
 
-    // Validate sort parameters
-    if (!validSortFields.includes(sortBy)) {
-      sortBy = 'created_at';
-    }
-    if (!validSortOrders.includes(sortOrder.toUpperCase())) {
-      sortOrder = 'DESC';
-    }
+  // Validate sort parameters
+  if (!validSortFields.includes(sortBy)) {
+    sortBy = 'created_at';
+  }
+  if (!validSortOrders.includes(sortOrder.toUpperCase())) {
+    sortOrder = 'DESC';
+  }
 
-    // Build WHERE clause
-    let whereClause = 'WHERE 1=1';
-    let params = [];
+  // Build WHERE clause
+  let whereClause = 'WHERE 1=1';
+  let params = [];
 
-    if (search) {
-      whereClause += ' AND (p.name LIKE ? OR p.description LIKE ?)';
-      const searchTerm = `%${search}%`;
-      params.push(searchTerm, searchTerm);
-    }
+  if (search) {
+    whereClause += ' AND (p.name LIKE ? OR p.description LIKE ?)';
+    const searchTerm = `%${search}%`;
+    params.push(searchTerm, searchTerm);
+  }
 
-    if (center_id) {
-      whereClause += ' AND p.center_id = ?';
-      params.push(parseInt(center_id));
-    }
+  if (center_id) {
+    whereClause += ' AND p.center_id = ?';
+    params.push(parseInt(center_id));
+  }
 
-    if (project_status) {
-      whereClause += ' AND p.project_status = ?';
-      params.push(project_status);
-    }
+  if (project_status) {
+    whereClause += ' AND p.project_status = ?';
+    params.push(project_status);
+  }
 
-    // Get total count
-    const [countResult] = await pool.execute(
-      `SELECT COUNT(*) as total FROM projects p ${whereClause}`,
-      params
-    );
+  // Get total count
+  query(
+    `SELECT COUNT(*) as total FROM projects p ${whereClause}`,
+    params
+  ).then(countResult => {
     const total = countResult[0].total;
 
     // Get projects with center information
-    const [projects] = await pool.execute(
+    return query(
       `SELECT 
         p.id,
         p.name,
@@ -99,66 +98,58 @@ router.get('/', authenticateToken, async (req, res) => {
        ORDER BY p.${sortBy} ${sortOrder}
        LIMIT ? OFFSET ?`,
       [...params, parseInt(limit), offset]
-    );
+    ).then(projects => {
+      // Get unique centers for filter options
+      return query(
+        'SELECT id, name FROM centers ORDER BY name'
+      ).then(centers => {
+        const totalPages = Math.ceil(total / limit);
+        const hasNextPage = page < totalPages;
+        const hasPrevPage = page > 1;
 
-    // Get unique centers for filter options
-    const [centers] = await pool.execute(
-      'SELECT id, name, field FROM centers ORDER BY name'
-    );
-
-    // Get unique project statuses for filter options
-    const [statuses] = await pool.execute(
-      'SELECT DISTINCT project_status FROM projects ORDER BY project_status'
-    );
-
-    const totalPages = Math.ceil(total / limit);
-    const hasNextPage = page < totalPages;
-    const hasPrevPage = page > 1;
-
-    res.json({
-      status: 'success',
-      data: {
-        projects,
-        pagination: {
-          currentPage: parseInt(page),
-          totalPages,
-          totalItems: total,
-          itemsPerPage: parseInt(limit),
-          hasNextPage,
-          hasPrevPage
-        },
-        filters: {
-          availableCenters: centers,
-          availableStatuses: statuses.map(s => s.project_status)
-        }
-      }
+        res.json({
+          status: 'success',
+          data: {
+            projects,
+            pagination: {
+              currentPage: parseInt(page),
+              totalPages,
+              totalItems: total,
+              itemsPerPage: parseInt(limit),
+              hasNextPage,
+              hasPrevPage
+            },
+            filters: {
+              centers: centers.map(c => ({ id: c.id, name: c.name })),
+              statuses: ['planning', 'in_progress', 'completed', 'on_hold', 'cancelled']
+            }
+          }
+        });
+      });
     });
-
-  } catch (error) {
-    console.error('Get projects error:', error);
+  }).catch(error => {
+    console.error('Error fetching projects:', error);
     res.status(500).json({
       status: 'error',
-      message: 'Internal server error'
+      message: 'Failed to fetch projects'
     });
-  }
+  });
 });
 
 // @route   GET /api/projects/:id
 // @desc    Get project by ID with detailed information
 // @access  Private
-router.get('/:id', authenticateToken, async (req, res) => {
-  try {
-    const { id } = req.params;
+router.get('/:id', authenticateToken, (req, res) => {
+  const { id } = req.params;
 
-    // Get project details
-    const [projects] = await pool.execute(
-      `SELECT p.*, c.name as center_name, c.field as center_field
+  // Get project details
+  query(
+    `SELECT p.*, c.name as center_name, c.field as center_field
        FROM projects p
        LEFT JOIN centers c ON p.center_id = c.id
        WHERE p.id = ?`,
-      [id]
-    );
-
+    [id]
+  ).then(projects => {
     if (projects.length === 0) {
       return res.status(404).json({
         status: 'error',
@@ -169,70 +160,64 @@ router.get('/:id', authenticateToken, async (req, res) => {
     const project = projects[0];
 
     // Get project members
-    const [members] = await pool.execute(
+    return query(
       `SELECT 
         pm.id,
         pm.start_time,
         pm.end_time,
         pm.created_at,
         s.id as staff_id,
+        s.name as staff_name,
         s.gender,
         s.phone,
         s.address,
-        s.description,
-        u.name as user_name,
-        u.status as user_status
+        s.description
        FROM project_members pm
        LEFT JOIN staff s ON pm.staff_id = s.id
-       LEFT JOIN users u ON s.user_id = u.id
        WHERE pm.project_id = ?`,
       [id]
-    );
-
-    res.json({
-      status: 'success',
-      data: {
-        project,
-        members,
-        stats: {
-          memberCount: members.length,
-          activeMembers: members.filter(m => !m.end_time).length
+    ).then(members => {
+      res.json({
+        status: 'success',
+        data: {
+          project,
+          members,
+          stats: {
+            memberCount: members.length,
+            activeMembers: members.filter(m => !m.end_time).length
+          }
         }
-      }
+      });
     });
-
-  } catch (error) {
+  }).catch(error => {
     console.error('Get project by ID error:', error);
     res.status(500).json({
       status: 'error',
       message: 'Internal server error'
     });
-  }
+  });
 });
 
 // @route   POST /api/projects
 // @desc    Create a new project
 // @access  Private (Admin/Manager only)
-router.post('/', [authenticateToken, requireAdminOrManager, ...projectValidation], async (req, res) => {
-  try {
-    // Check validation errors
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Validation failed',
-        errors: errors.array()
-      });
-    }
+router.post('/', [authenticateToken, requireAdminOrManager, ...projectValidation], (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Validation failed',
+      errors: errors.array()
+    });
+  }
 
-    const { name, description, center_id, project_status } = req.body;
+  const { name, description, center_id, project_status } = req.body;
 
-    // Check if center exists
-    const [centers] = await pool.execute(
-      'SELECT id FROM centers WHERE id = ?',
-      [center_id]
-    );
-
+  // Check if center exists
+  query(
+    'SELECT id FROM centers WHERE id = ?',
+    [center_id]
+  ).then(centers => {
     if (centers.length === 0) {
       return res.status(400).json({
         status: 'error',
@@ -241,74 +226,70 @@ router.post('/', [authenticateToken, requireAdminOrManager, ...projectValidation
     }
 
     // Check if project name already exists in the same center
-    const [existingProjects] = await pool.execute(
+    return query(
       'SELECT id FROM projects WHERE name = ? AND center_id = ?',
       [name, center_id]
-    );
+    ).then(existingProjects => {
+      if (existingProjects.length > 0) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Project name already exists in this center'
+        });
+      }
 
-    if (existingProjects.length > 0) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Project name already exists in this center'
-      });
-    }
+      // Insert new project
+      return query(
+        'INSERT INTO projects (name, description, center_id, project_status) VALUES (?, ?, ?, ?)',
+        [name, description, center_id, project_status]
+      ).then(result => {
+        const projectId = result.insertId;
 
-    // Insert new project
-    const [result] = await pool.execute(
-      'INSERT INTO projects (name, description, center_id, project_status) VALUES (?, ?, ?, ?)',
-      [name, description, center_id, project_status]
-    );
-
-    const projectId = result.insertId;
-
-    // Get the created project
-    const [projects] = await pool.execute(
-      `SELECT p.*, c.name as center_name, c.field as center_field
+        // Get the created project
+        return query(
+          `SELECT p.*, c.name as center_name, c.field as center_field
        FROM projects p
        LEFT JOIN centers c ON p.center_id = c.id
        WHERE p.id = ?`,
-      [projectId]
-    );
-
-    res.status(201).json({
-      status: 'success',
-      message: 'Project created successfully',
-      data: projects[0]
+          [projectId]
+        ).then(projects => {
+          res.status(201).json({
+            status: 'success',
+            message: 'Project created successfully',
+            data: projects[0]
+          });
+        });
+      });
     });
-
-  } catch (error) {
+  }).catch(error => {
     console.error('Create project error:', error);
     res.status(500).json({
       status: 'error',
       message: 'Internal server error'
     });
-  }
+  });
 });
 
 // @route   PUT /api/projects/:id
 // @desc    Update project by ID
 // @access  Private (Admin/Manager only)
-router.put('/:id', [authenticateToken, requireAdminOrManager, ...projectValidation], async (req, res) => {
-  try {
-    // Check validation errors
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Validation failed',
-        errors: errors.array()
-      });
-    }
+router.put('/:id', [authenticateToken, requireAdminOrManager, ...projectValidation], (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Validation failed',
+      errors: errors.array()
+    });
+  }
 
-    const { id } = req.params;
-    const { name, description, center_id, project_status } = req.body;
+  const { id } = req.params;
+  const { name, description, center_id, project_status } = req.body;
 
-    // Check if project exists
-    const [existingProjects] = await pool.execute(
-      'SELECT id FROM projects WHERE id = ?',
-      [id]
-    );
-
+  // Check if project exists
+  query(
+    'SELECT id FROM projects WHERE id = ?',
+    [id]
+  ).then(existingProjects => {
     if (existingProjects.length === 0) {
       return res.status(404).json({
         status: 'error',
@@ -317,74 +298,71 @@ router.put('/:id', [authenticateToken, requireAdminOrManager, ...projectValidati
     }
 
     // Check if center exists
-    const [centers] = await pool.execute(
+    return query(
       'SELECT id FROM centers WHERE id = ?',
       [center_id]
-    );
+    ).then(centers => {
+      if (centers.length === 0) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Center not found'
+        });
+      }
 
-    if (centers.length === 0) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Center not found'
-      });
-    }
+      // Check if new name conflicts with existing projects in the same center
+      return query(
+        'SELECT id FROM projects WHERE name = ? AND center_id = ? AND id != ?',
+        [name, center_id, id]
+      ).then(nameConflict => {
+        if (nameConflict.length > 0) {
+          return res.status(400).json({
+            status: 'error',
+            message: 'Project name already exists in this center'
+          });
+        }
 
-    // Check if new name conflicts with existing projects in the same center
-    const [nameConflict] = await pool.execute(
-      'SELECT id FROM projects WHERE name = ? AND center_id = ? AND id != ?',
-      [name, center_id, id]
-    );
-
-    if (nameConflict.length > 0) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Project name already exists in this center'
-      });
-    }
-
-    // Update project
-    await pool.execute(
-      'UPDATE projects SET name = ?, description = ?, center_id = ?, project_status = ? WHERE id = ?',
-      [name, description, center_id, project_status, id]
-    );
-
-    // Get the updated project
-    const [projects] = await pool.execute(
-      `SELECT p.*, c.name as center_name, c.field as center_field
+        // Update project
+        return query(
+          'UPDATE projects SET name = ?, description = ?, center_id = ?, project_status = ? WHERE id = ?',
+          [name, description, center_id, project_status, id]
+        ).then(() => {
+          // Get the updated project
+          return query(
+            `SELECT p.*, c.name as center_name, c.field as center_field
        FROM projects p
        LEFT JOIN centers c ON p.center_id = c.id
        WHERE p.id = ?`,
-      [id]
-    );
-
-    res.json({
-      status: 'success',
-      message: 'Project updated successfully',
-      data: projects[0]
+            [id]
+          ).then(projects => {
+            res.json({
+              status: 'success',
+              message: 'Project updated successfully',
+              data: projects[0]
+            });
+          });
+        });
+      });
     });
-
-  } catch (error) {
+  }).catch(error => {
     console.error('Update project error:', error);
     res.status(500).json({
       status: 'error',
       message: 'Internal server error'
     });
-  }
+  });
 });
 
 // @route   DELETE /api/projects/:id
 // @desc    Delete project by ID
 // @access  Private (Admin only)
-router.delete('/:id', [authenticateToken, requireAdminOrManager], async (req, res) => {
-  try {
-    const { id } = req.params;
+router.delete('/:id', [authenticateToken, requireAdminOrManager], (req, res) => {
+  const { id } = req.params;
 
-    // Check if project exists
-    const [existingProjects] = await pool.execute(
-      'SELECT id FROM projects WHERE id = ?',
-      [id]
-    );
-
+  // Check if project exists
+  query(
+    'SELECT id FROM projects WHERE id = ?',
+    [id]
+  ).then(existingProjects => {
     if (existingProjects.length === 0) {
       return res.status(404).json({
         status: 'error',
@@ -393,48 +371,45 @@ router.delete('/:id', [authenticateToken, requireAdminOrManager], async (req, re
     }
 
     // Check if project has associated members
-    const [memberCount] = await pool.execute(
+    return query(
       'SELECT COUNT(*) as count FROM project_members WHERE project_id = ?',
       [id]
-    );
+    ).then(memberCount => {
+      if (memberCount[0].count > 0) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Cannot delete project with associated members'
+        });
+      }
 
-    if (memberCount[0].count > 0) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Cannot delete project with associated members'
+      // Delete project
+      return query('DELETE FROM projects WHERE id = ?', [id]).then(() => {
+        res.json({
+          status: 'success',
+          message: 'Project deleted successfully'
+        });
       });
-    }
-
-    // Delete project
-    await pool.execute('DELETE FROM projects WHERE id = ?', [id]);
-
-    res.json({
-      status: 'success',
-      message: 'Project deleted successfully'
     });
-
-  } catch (error) {
+  }).catch(error => {
     console.error('Delete project error:', error);
     res.status(500).json({
       status: 'error',
       message: 'Internal server error'
     });
-  }
+  });
 });
 
 // @route   GET /api/projects/:id/stats
 // @desc    Get project statistics
 // @access  Private
-router.get('/:id/stats', authenticateToken, async (req, res) => {
-  try {
-    const { id } = req.params;
+router.get('/:id/stats', authenticateToken, (req, res) => {
+  const { id } = req.params;
 
-    // Check if project exists
-    const [projects] = await pool.execute(
-      'SELECT id FROM projects WHERE id = ?',
-      [id]
-    );
-
+  // Check if project exists
+  query(
+    'SELECT id FROM projects WHERE id = ?',
+    [id]
+  ).then(projects => {
     if (projects.length === 0) {
       return res.status(404).json({
         status: 'error',
@@ -443,7 +418,7 @@ router.get('/:id/stats', authenticateToken, async (req, res) => {
     }
 
     // Get member statistics
-    const [memberStats] = await pool.execute(
+    return query(
       `SELECT 
         COUNT(*) as total_members,
         SUM(CASE WHEN end_time IS NULL THEN 1 ELSE 0 END) as active_members,
@@ -451,36 +426,35 @@ router.get('/:id/stats', authenticateToken, async (req, res) => {
        FROM project_members
        WHERE project_id = ?`,
       [id]
-    );
-
-    // Get staff gender distribution
-    const [genderStats] = await pool.execute(
-      `SELECT 
+    ).then(memberStats => {
+      // Get staff gender distribution
+      return query(
+        `SELECT 
         s.gender,
         COUNT(*) as count
        FROM project_members pm
        LEFT JOIN staff s ON pm.staff_id = s.id
        WHERE pm.project_id = ?
        GROUP BY s.gender`,
-      [id]
-    );
-
-    res.json({
-      status: 'success',
-      data: {
-        projectId: parseInt(id),
-        members: memberStats[0],
-        genderDistribution: genderStats
-      }
+        [id]
+      ).then(genderStats => {
+        res.json({
+          status: 'success',
+          data: {
+            projectId: parseInt(id),
+            members: memberStats[0],
+            genderDistribution: genderStats
+          }
+        });
+      });
     });
-
-  } catch (error) {
+  }).catch(error => {
     console.error('Get project stats error:', error);
     res.status(500).json({
       status: 'error',
       message: 'Internal server error'
     });
-  }
+  });
 });
 
 module.exports = router; 
