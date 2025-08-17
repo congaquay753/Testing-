@@ -5,36 +5,26 @@ const { authenticateToken, requireAdminOrManager } = require('../middleware/auth
 
 const router = express.Router();
 
-// Validation rules
+// Validation rules - chỉ validate bắt buộc
 const staffValidation = [
   body('name')
     .trim()
     .notEmpty()
     .withMessage('Name is required'),
-  body('birth_date')
-    .optional()
-    .isISO8601()
-    .withMessage('Birth date must be a valid date'),
   body('gender')
     .isIn(['male', 'female', 'other'])
     .withMessage('Gender must be male, female, or other'),
   body('phone')
     .trim()
-    .isLength({ min: 10, max: 20 })
-    .withMessage('Phone number must be between 10 and 20 characters'),
+    .notEmpty()
+    .withMessage('Phone is required'),
   body('address')
     .trim()
-    .isLength({ min: 5, max: 1000 })
-    .withMessage('Address must be between 5 and 1000 characters'),
-  body('description')
-    .optional()
-    .trim()
-    .isLength({ max: 2000 })
-    .withMessage('Description must not exceed 2000 characters'),
+    .notEmpty()
+    .withMessage('Address is required'),
   body('center_id')
-    .optional()
-    .isInt({ min: 1 })
-    .withMessage('Center ID must be a positive integer')
+    .notEmpty()
+    .withMessage('Center is required')
 ];
 
 // @route   GET /api/staff
@@ -53,7 +43,7 @@ router.get('/', authenticateToken, async (req, res) => {
     } = req.query;
 
     const offset = (page - 1) * limit;
-    const validSortFields = ['id', 'name', 'gender', 'center_id', 'created_at', 'updated_at'];
+    const validSortFields = ['id', 'name', 'birth_date', 'gender', 'center_id', 'created_at', 'updated_at'];
     const validSortOrders = ['ASC', 'DESC'];
 
     // Validate sort parameters
@@ -250,19 +240,17 @@ router.post('/', [authenticateToken, requireAdminOrManager, ...staffValidation],
 
     const { name, birth_date, gender, phone, address, description, center_id } = req.body;
 
-    // Check if center exists (if center_id is provided)
-    if (center_id) {
-      const [centers] = await pool.execute(
-        'SELECT id FROM centers WHERE id = ?',
-        [center_id]
-      );
+    // Check if center exists
+    const [centers] = await pool.execute(
+      'SELECT id FROM centers WHERE id = ?',
+      [center_id]
+    );
 
-      if (centers.length === 0) {
-        return res.status(400).json({
-          status: 'error',
-          message: 'Center not found'
-        });
-      }
+    if (centers.length === 0) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Center not found'
+      });
     }
 
     // Check if phone number already exists
@@ -281,7 +269,7 @@ router.post('/', [authenticateToken, requireAdminOrManager, ...staffValidation],
     // Insert new staff member
     const [result] = await pool.execute(
       'INSERT INTO staff (name, birth_date, gender, phone, address, description, center_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [name, birth_date || null, gender, phone, address, description || null, center_id || null]
+      [name, birth_date || null, gender, phone, address, description || null, center_id]
     );
 
     const staffId = result.insertId;
@@ -343,47 +331,17 @@ router.put('/:id', [authenticateToken, requireAdminOrManager, ...staffValidation
       });
     }
 
-    // Check if user exists (if user_id is provided)
-    if (user_id) {
-      const [users] = await pool.execute(
-        'SELECT id FROM users WHERE id = ?',
-        [user_id]
-      );
+    // Check if center exists
+    const [centers] = await pool.execute(
+      'SELECT id FROM centers WHERE id = ?',
+      [center_id]
+    );
 
-      if (users.length === 0) {
-        return res.status(400).json({
-          status: 'error',
-          message: 'User not found'
-        });
-      }
-
-      // Check if user already has staff record (excluding current staff member)
-      const [existingUserStaff] = await pool.execute(
-        'SELECT id FROM staff WHERE user_id = ? AND id != ?',
-        [user_id, id]
-      );
-
-      if (existingUserStaff.length > 0) {
-        return res.status(400).json({
-          status: 'error',
-          message: 'User already has a staff record'
-        });
-      }
-    }
-
-    // Check if center exists (if center_id is provided)
-    if (center_id) {
-      const [centers] = await pool.execute(
-        'SELECT id FROM centers WHERE id = ?',
-        [center_id]
-      );
-
-      if (centers.length === 0) {
-        return res.status(400).json({
-          status: 'error',
-          message: 'Center not found'
-        });
-      }
+    if (centers.length === 0) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Center not found'
+      });
     }
 
     // Check if phone number conflicts with existing staff
@@ -402,7 +360,7 @@ router.put('/:id', [authenticateToken, requireAdminOrManager, ...staffValidation
     // Update staff member
     await pool.execute(
       'UPDATE staff SET name = ?, birth_date = ?, gender = ?, phone = ?, address = ?, description = ?, center_id = ? WHERE id = ?',
-      [name, birth_date || null, gender, phone, address, description || null, center_id || null, id]
+      [name, birth_date || null, gender, phone, address, description || null, center_id, id]
     );
 
     // Get the updated staff member

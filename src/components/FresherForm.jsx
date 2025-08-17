@@ -35,25 +35,12 @@ const FresherForm = ({ fresher, centers, onSubmit, onCancel }) => {
       newErrors.name = 'Tên nhân viên là bắt buộc';
     }
 
-    if (!formData.birth_date) {
-      newErrors.birth_date = 'Ngày sinh là bắt buộc';
-    } else {
-      const birthDate = new Date(formData.birth_date);
-      const today = new Date();
-      const age = today.getFullYear() - birthDate.getFullYear();
-      if (age < 16 || age > 100) {
-        newErrors.birth_date = 'Tuổi phải từ 16 đến 100';
-      }
-    }
-
     if (!formData.gender) {
       newErrors.gender = 'Giới tính là bắt buộc';
     }
 
     if (!formData.phone.trim()) {
       newErrors.phone = 'Số điện thoại là bắt buộc';
-    } else if (!/^[0-9]{10,11}$/.test(formData.phone.replace(/\s/g, ''))) {
-      newErrors.phone = 'Số điện thoại không hợp lệ (10-11 số)';
     }
 
     if (!formData.address.trim()) {
@@ -126,17 +113,16 @@ const FresherForm = ({ fresher, centers, onSubmit, onCancel }) => {
       </div>
 
       <div className="form-group">
-        <label htmlFor="birth_date">Ngày sinh *</label>
+        <label htmlFor="birth_date">Ngày sinh</label>
         <input
           type="date"
           id="birth_date"
           name="birth_date"
           value={formData.birth_date}
           onChange={handleChange}
-          className={`form-input ${errors.birth_date ? 'error' : ''}`}
+          className="form-input"
           disabled={loading}
         />
-        {errors.birth_date && <span className="error-message">{errors.birth_date}</span>}
       </div>
 
       <div className="form-group">
@@ -168,7 +154,7 @@ const FresherForm = ({ fresher, centers, onSubmit, onCancel }) => {
           value={formData.phone}
           onChange={handleChange}
           className={`form-input ${errors.phone ? 'error' : ''}`}
-          placeholder="Nhập số điện thoại (10-11 số)"
+          placeholder="Nhập số điện thoại"
           disabled={loading}
         />
         {errors.phone && <span className="error-message">{errors.phone}</span>}
